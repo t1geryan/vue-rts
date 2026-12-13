@@ -14,6 +14,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useStore } from 'vuex'
+
 const store = useStore()
 const count = computed(() => store.getters.getCount)
 const list = computed(() => store.getters['list/getList'])
@@ -28,6 +29,6 @@ const setValue = () => store.dispatch('setCount', {
 })
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 
 </style>

@@ -9,6 +9,7 @@ export const ROUTES = {
 }
 
 const routes = [
+  { path: '/editor', component: () => import('@/components/pages/MapEditor.vue') },
   {
     name: ROUTES.EXAMPLE,
     path: '/example',

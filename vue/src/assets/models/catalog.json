@@ -1,0 +1,403 @@
+{
+  "worker": {
+    "category": "units",
+    "name": "Рабочий",
+    "description": "Широкая шляпа и кирка",
+    "bounds": [
+      -28,
+      -46,
+      56,
+      66
+    ],
+    "views": [
+      "sw",
+      "n",
+      "ne",
+      "e",
+      "se",
+      "s",
+      "w",
+      "nw"
+    ]
+  },
+  "worker-loaded": {
+    "category": "units",
+    "name": "Рабочий с грузом",
+    "description": "Тот же рабочий с ящиком за спиной",
+    "bounds": [
+      -28,
+      -46,
+      56,
+      66
+    ],
+    "views": [
+      "sw",
+      "n",
+      "ne",
+      "e",
+      "se",
+      "s",
+      "w",
+      "nw"
+    ]
+  },
+  "builder": {
+    "category": "units",
+    "name": "Строитель",
+    "description": "Цветная кепка, фартук и молоток",
+    "bounds": [
+      -28,
+      -46,
+      56,
+      66
+    ],
+    "views": [
+      "sw",
+      "n",
+      "ne",
+      "e",
+      "se",
+      "s",
+      "w",
+      "nw"
+    ]
+  },
+  "guard": {
+    "category": "units",
+    "name": "Мечник",
+    "description": "Широкие плечи и большой щит",
+    "bounds": [
+      -28,
+      -46,
+      56,
+      66
+    ],
+    "views": [
+      "sw",
+      "n",
+      "ne",
+      "e",
+      "se",
+      "s",
+      "w",
+      "nw"
+    ]
+  },
+  "archer": {
+    "category": "units",
+    "name": "Лучник",
+    "description": "Капюшон, высокий лук и колчан",
+    "bounds": [
+      -28,
+      -46,
+      56,
+      66
+    ],
+    "views": [
+      "sw",
+      "n",
+      "ne",
+      "e",
+      "se",
+      "s",
+      "w",
+      "nw"
+    ]
+  },
+  "boat": {
+    "category": "units",
+    "name": "Лодка",
+    "description": "Вытянутый корпус и квадратный парус",
+    "bounds": [
+      -28,
+      -46,
+      56,
+      66
+    ],
+    "views": [
+      "sw",
+      "n",
+      "ne",
+      "e",
+      "se",
+      "s",
+      "w",
+      "nw"
+    ]
+  },
+  "barracks": {
+    "category": "buildings",
+    "name": "Казарма",
+    "description": "Компактный форт с четырьмя башнями",
+    "bounds": [
+      -50,
+      -62,
+      100,
+      94
+    ],
+    "views": [
+      "0",
+      "90",
+      "180",
+      "270"
+    ]
+  },
+  "warehouse": {
+    "category": "buildings",
+    "name": "Склад",
+    "description": "Длинная крыша, ворота и ящики",
+    "bounds": [
+      -50,
+      -62,
+      100,
+      94
+    ],
+    "views": [
+      "0",
+      "90",
+      "180",
+      "270"
+    ]
+  },
+  "market": {
+    "category": "buildings",
+    "name": "Рынок",
+    "description": "Открытый прилавок под полосатым навесом",
+    "bounds": [
+      -50,
+      -62,
+      100,
+      94
+    ],
+    "views": [
+      "0",
+      "90",
+      "180",
+      "270"
+    ]
+  },
+  "forest": {
+    "category": "resources",
+    "name": "Лес",
+    "description": "Три угловатые кроны",
+    "bounds": [
+      -24,
+      -36,
+      48,
+      52
+    ],
+    "views": [
+      "default"
+    ]
+  },
+  "stone": {
+    "category": "resources",
+    "name": "Камень",
+    "description": "Низкая россыпь светлых валунов",
+    "bounds": [
+      -24,
+      -36,
+      48,
+      52
+    ],
+    "views": [
+      "default"
+    ]
+  },
+  "ore": {
+    "category": "resources",
+    "name": "Руда",
+    "description": "Высокие тёмные обломки с жилами",
+    "bounds": [
+      -24,
+      -36,
+      48,
+      52
+    ],
+    "views": [
+      "default"
+    ]
+  },
+  "gold": {
+    "category": "resources",
+    "name": "Золото",
+    "description": "Приземистые золотые самородки",
+    "bounds": [
+      -24,
+      -36,
+      48,
+      52
+    ],
+    "views": [
+      "default"
+    ]
+  },
+  "tile-land": {
+    "category": "terrain",
+    "name": "Суша",
+    "description": "Зелёная секция под сеткой",
+    "bounds": [
+      -32,
+      -16,
+      64,
+      32
+    ],
+    "views": [
+      "default"
+    ]
+  },
+  "tile-water": {
+    "category": "terrain",
+    "name": "Вода",
+    "description": "Синяя секция со светлыми волнами",
+    "bounds": [
+      -32,
+      -16,
+      64,
+      32
+    ],
+    "views": [
+      "default"
+    ]
+  },
+  "tile-fog-explored": {
+    "category": "terrain",
+    "name": "Открыто ранее",
+    "description": "Полупрозрачное затемнение известной секции",
+    "bounds": [
+      -32,
+      -16,
+      64,
+      32
+    ],
+    "views": [
+      "default"
+    ]
+  },
+  "tile-fog-unknown": {
+    "category": "terrain",
+    "name": "Неизвестно",
+    "description": "Непрозрачное перекрытие неизвестной секции",
+    "bounds": [
+      -32,
+      -16,
+      64,
+      32
+    ],
+    "views": [
+      "default"
+    ]
+  },
+  "icon-editor": {
+    "category": "icons",
+    "name": "Редактор",
+    "description": "Сетка и маркер размещения",
+    "bounds": [
+      0,
+      0,
+      34,
+      32
+    ],
+    "views": [
+      "default"
+    ]
+  },
+  "icon-win-units": {
+    "category": "icons",
+    "name": "Уничтожение",
+    "description": "Победа после уничтожения вражеских юнитов",
+    "bounds": [
+      0,
+      0,
+      34,
+      32
+    ],
+    "views": [
+      "default"
+    ]
+  },
+  "icon-win-destruction": {
+    "category": "icons",
+    "name": "Разрушение",
+    "description": "Победа после уничтожения юнитов и зданий",
+    "bounds": [
+      0,
+      0,
+      34,
+      32
+    ],
+    "views": [
+      "default"
+    ]
+  },
+  "icon-win-economy": {
+    "category": "icons",
+    "name": "Экономика",
+    "description": "Победа при достижении цели по золоту",
+    "bounds": [
+      0,
+      0,
+      34,
+      32
+    ],
+    "views": [
+      "default"
+    ]
+  },
+  "icon-allied": {
+    "category": "icons",
+    "name": "Союз",
+    "description": "Знак союзных отношений",
+    "bounds": [
+      0,
+      0,
+      34,
+      32
+    ],
+    "views": [
+      "default"
+    ]
+  },
+  "icon-enemy": {
+    "category": "icons",
+    "name": "Вражда",
+    "description": "Знак объявленного соперничества",
+    "bounds": [
+      0,
+      0,
+      34,
+      32
+    ],
+    "views": [
+      "default"
+    ]
+  },
+  "icon-save": {
+    "category": "icons",
+    "name": "Слот сохранения",
+    "description": "Общий значок для списка сохранений",
+    "bounds": [
+      0,
+      0,
+      34,
+      32
+    ],
+    "views": [
+      "default"
+    ]
+  },
+  "icon-stats": {
+    "category": "icons",
+    "name": "Статистика",
+    "description": "Итоги экономики и боя по сторонам",
+    "bounds": [
+      0,
+      0,
+      34,
+      32
+    ],
+    "views": [
+      "default"
+    ]
+  }
+}
