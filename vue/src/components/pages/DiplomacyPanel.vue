@@ -24,7 +24,7 @@
           :disabled="allied(group)"
           class="hud-button diplomacy-panel__action"
           :class="{ 'hud-button--active': allied(group) }"
-          @click="() => proposeAlliance(group)"
+          @click="() => store.dispatch('game/proposeAlliance', group)"
         >
           Союз
         </button>
@@ -32,7 +32,7 @@
           :disabled="!allied(group)"
           class="hud-button diplomacy-panel__action"
           :class="{ 'hud-button--active': !allied(group) }"
-          @click="() => declareRivalry(group)"
+          @click="() => store.dispatch('game/declareRivalry', group)"
         >
           Соперничество
         </button>
@@ -73,9 +73,6 @@ const allied = (group: number) => isAllied(game.value.alliances, player.value, g
 const blocs = useGameGetter('blocs')
 const alliances = computed(() => blocs.value.filter((members) => members.length > 1))
 const loners = computed(() => blocs.value.filter((members) => members.length === 1).flat())
-
-const proposeAlliance = (group: number) => store.dispatch('game/proposeAlliance', group)
-const declareRivalry = (group: number) => store.dispatch('game/declareRivalry', group)
 </script>
 
 <style scoped lang="scss">

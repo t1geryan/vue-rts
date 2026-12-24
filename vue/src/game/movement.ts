@@ -11,7 +11,8 @@ const BLOCKED_TIMEOUT = 2
 export const planMoves = (state: GameState, moves: MoveEvent[]) => {
   const world = worldFor(state.scenario)
   const ids = moves.map((move) => move.unitId)
-  const reserved: { x: number; y: number; radius: number }[] = []
+  const ongoing = state.events.filter((event) => !ids.includes(event.unitId))
+  const reserved = ongoing.map(({ x, y }) => ({ x, y, radius: UNIT_RADIUS }))
   const accepted: MoveEvent[] = []
 
   moves.forEach((move) => {
@@ -24,16 +25,15 @@ export const planMoves = (state: GameState, moves: MoveEvent[]) => {
     if (!point) {
       return
     }
-    const path = findPath(world, { x: unit.x, y: unit.y }, point, state.objects, unit.terrain)
+    const path = findPath(world, unit, [point], state.objects, unit.terrain)
     if (!path) {
       return
     }
-    accepted.push({ unitId: move.unitId, x: point.x, y: point.y, waypoints: path })
+    accepted.push({ unitId: move.unitId, ...point, scouting: move.scouting, waypoints: path })
     reserved.push({ x: point.x, y: point.y, radius: UNIT_RADIUS })
   })
 
-  state.events = state.events.filter((event) => !ids.includes(event.unitId))
-  state.events.push(...accepted)
+  state.events = ongoing.concat(accepted)
   return accepted
 }
 
@@ -53,13 +53,20 @@ export const updateMovement = (state: GameState, delta: number) => {
         getTerrain(world, x, y) === unit.terrain &&
         canOccupy(world, x, y, UNIT_RADIUS, state.units, state.objects, [unit.id]),
     )
-    event.blockedTime = status === 'blocked' ? (event.blockedTime ?? 0) + delta : 0
-    if (event.blockedTime > BLOCKED_TIMEOUT) {
-      return false
+    if (status === 'arrived') {
+      event.waypoints?.shift()
+      event.bestDistance = undefined
+      event.blockedTime = 0
+      return !!event.waypoints?.length
     }
-    if (status === 'arrived' && event.waypoints) {
-      event.waypoints.shift()
+    // Шаг вбок возле занятой точки ещё не означает, что маршрут проходим.
+    const distance = Math.hypot(unit.x - target.x, unit.y - target.y)
+    if (distance < (event.bestDistance ?? Infinity)) {
+      event.bestDistance = distance
+      event.blockedTime = 0
+    } else {
+      event.blockedTime = (event.blockedTime ?? 0) + delta
     }
-    return status !== 'arrived' || !!event.waypoints?.length
+    return event.blockedTime < BLOCKED_TIMEOUT
   })
 }

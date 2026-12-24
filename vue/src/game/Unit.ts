@@ -7,6 +7,24 @@ export type UnitRole = 'fighter' | 'archer' | 'worker'
 
 export const roleNames: Record<UnitRole, string> = { fighter: 'Мечник', archer: 'Лучник', worker: 'Рабочий' }
 
+export type UnitSetup = {
+  x: number
+  y: number
+  group: number
+  speed?: number
+  terrain?: Terrain
+  health?: number
+  power?: number
+  attackSpeed?: number
+  role?: UnitRole
+}
+
+const unitStats = {
+  fighter: { health: 100, speed: 140, power: 12, attackRange: 24 },
+  archer: { health: 75, speed: 140, power: 8, attackRange: 112 },
+  worker: { health: 60, speed: 120, power: 0, attackRange: 0 },
+}
+
 export type MoveEvent = {
   scouting?: boolean
   unitId: number
@@ -14,9 +32,10 @@ export type MoveEvent = {
   y: number
   waypoints?: { x: number; y: number }[]
   blockedTime?: number
+  bestDistance?: number
 }
 
-export type MoveStatus = 'arrived' | 'moving' | 'blocked'
+type MoveStatus = 'arrived' | 'moving' | 'blocked'
 
 const STEP_ANGLES = [0, 1, -1, 2, -2, 3, -3].map((index) => (index * Math.PI) / 6)
 
@@ -28,7 +47,6 @@ export type AttackTarget = {
 export type AttackEvent = {
   unitId: number
   target: AttackTarget
-  cooldown: number
 }
 
 export class Unit {
@@ -43,31 +61,27 @@ export class Unit {
   selected = false
   facing: UnitFacing = 'sw'
 
-  constructor(
-    id: number,
-    x: number,
-    y: number,
-    speed: number,
-    terrain: Terrain = 'land',
-    group = 1,
-    role: UnitRole = 'fighter',
-  ) {
+  maxHealth: number
+  health: number
+  power: number
+  attackRange: number
+  attackSpeed: number
+  attackCooldown = 0
+
+  constructor(id: number, setup: UnitSetup) {
     this.id = id
-    this.x = x
-    this.y = y
-    this.speed = speed
-    this.terrain = terrain
-    this.group = group
-    this.role = role
-    if (role === 'worker') {
-      this.maxHealth = this.health = 60
-      this.attackRange = 0
-      this.power = 0
-    } else if (role === 'archer') {
-      this.attackRange = 112
-      this.power = 8
-      this.maxHealth = this.health = 75
-    }
+    this.x = setup.x
+    this.y = setup.y
+    this.group = setup.group
+    this.terrain = setup.terrain ?? 'land'
+    this.role = setup.role ?? 'fighter'
+    const stats = unitStats[this.role]
+    this.speed = setup.speed ?? stats.speed
+    this.maxHealth = setup.health ?? stats.health
+    this.health = this.maxHealth
+    this.power = setup.power ?? stats.power
+    this.attackRange = stats.attackRange
+    this.attackSpeed = setup.attackSpeed ?? 1
   }
 
   private moveTo(x: number, y: number) {
@@ -110,10 +124,4 @@ export class Unit {
     })
     return moved ? 'moving' : 'blocked'
   }
-
-  maxHealth = 100
-  health = 100
-  power = 12
-  attackRange = 24
-  attackSpeed = 1
 }

@@ -1,25 +1,16 @@
 import { worldFor, type TileMap } from './map'
-import { snapObject, type Building, type MapObject, type ResourceNode } from './occupancy'
-import { emptyStock, type ResourceStock } from './resources'
+import {
+  createBuilding,
+  snapObject,
+  type BuildingSetup,
+  type MapObject,
+  type ResourceNode,
+} from './occupancy'
+import type { ResourceStock } from './resources'
 import { sandbox } from './sandbox'
-import type { Terrain } from './terrain'
-import { Unit, type UnitRole } from './Unit'
+import { Unit, type UnitSetup } from './Unit'
 
-type UnitSetup = {
-  x: number
-  y: number
-  group: number
-  speed?: number
-  terrain?: Terrain
-  health?: number
-  power?: number
-  attackSpeed?: number
-  role?: UnitRole
-}
-
-type ObjectSetup =
-  | (Omit<Building, 'id' | 'health' | 'maxHealth' | 'kind'> & { kind?: Building['kind'] })
-  | Omit<ResourceNode, 'id'>
+type ObjectSetup = BuildingSetup | Omit<ResourceNode, 'id'>
 
 export type Scenario = {
   draftId?: string
@@ -101,38 +92,13 @@ export const presets: Scenario[] = [
 
 export const createScenario = (scenario: Scenario) => {
   const world = worldFor(scenario)
-  const units = scenario.units.map((setup, index) => {
-    const unit = new Unit(
-      index + 1,
-      setup.x,
-      setup.y,
-      setup.speed ?? (setup.role === 'worker' ? 120 : 140),
-      setup.terrain,
-      setup.group,
-      setup.role,
-    )
-    unit.maxHealth = unit.health = setup.health ?? unit.health
-    unit.power = setup.power ?? unit.power
-    unit.attackSpeed = setup.attackSpeed ?? unit.attackSpeed
-    return unit
-  })
+  const units = scenario.units.map((setup, index) => new Unit(index + 1, setup))
   const objects: MapObject[] = scenario.objects.map((setup, index) => {
     const location = snapObject(world, setup.x, setup.y, setup.size)
     if (setup.kind === 'resource') {
       return { ...setup, ...location, id: index + 1 }
     }
-    const health = 150 * setup.size
-    const building = {
-      id: index + 1,
-      ...location,
-      size: setup.size,
-      group: setup.group,
-      maxHealth: health,
-      health,
-    }
-    return setup.kind === 'warehouse'
-      ? { ...building, kind: 'warehouse', stock: emptyStock() }
-      : { ...building, kind: setup.kind ?? 'building' }
+    return createBuilding(index + 1, { ...setup, ...location })
   })
   return { units, objects }
 }

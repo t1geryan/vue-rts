@@ -62,66 +62,64 @@ const workPoints = (object: MapObject, unit: Unit) => {
     .map((candidate) => candidate.point)
 }
 
+const planWorkRoute = (state: GatheringState, unit: Unit, targets: MapObject[]) => {
+  const world = worldFor(state.scenario)
+  const reserved = state.events.map(({ x, y }) => ({ x, y, radius: UNIT_RADIUS }))
+  for (const target of targets) {
+    const points = workPoints(target, unit).filter(
+      ({ x, y }) =>
+        getTerrain(world, x, y) === unit.terrain &&
+        canOccupy(world, x, y, UNIT_RADIUS, state.units, state.objects, [unit.id], reserved),
+    )
+    const path = findPath(world, unit, points, state.objects, unit.terrain)
+    if (path) {
+      const destination = path[path.length - 1]
+      return { destinationId: target.id, move: { unitId: unit.id, ...destination, waypoints: path } }
+    }
+  }
+  return null
+}
+
+// Возвращаем объект, с которым уже можно работать. В пути или при ожидании места — null.
 const approach = <Target extends MapObject>(
   state: GatheringState,
   unit: Unit,
   job: GatherEvent,
   targets: Target[],
   delta: number,
-) => {
-  const world = worldFor(state.scenario)
+): Target | null => {
   if (state.events.some((event) => event.unitId === unit.id)) {
     if (targets.some((target) => target.id === job.destinationId)) {
-      return
+      return null
     }
-    // The source was depleted or the warehouse was destroyed on the way.
     stopMoving(state, unit.id)
     job.retry = 0
   }
-
   const nearby = targets.find((target) => distance(unit.x, unit.y, target) <= WORK_RANGE)
   if (nearby) {
     job.retry = 0
     return nearby
   }
-  if (!targets.length) {
-    return
+  job.retry = Math.max(0, job.retry - delta)
+  if (!targets.length || job.retry > 0) {
+    return null
   }
-
-  job.retry -= delta
-  if (job.retry > 0) {
-    return
+  const route = planWorkRoute(state, unit, targets)
+  if (route) {
+    job.destinationId = route.destinationId
+    state.events.push(route.move)
   }
   job.retry = 1
-  const reserved = state.events.map((event) => ({ x: event.x, y: event.y, radius: UNIT_RADIUS }))
-  for (const target of targets) {
-    for (const point of workPoints(target, unit)) {
-      const { x, y } = point
-      if (
-        Math.abs(x) > world.width / 2 ||
-        Math.abs(y) > world.height / 2 ||
-        getTerrain(world, x, y) !== unit.terrain
-      ) {
-        continue
-      }
-      if (!canOccupy(world, x, y, UNIT_RADIUS, state.units, state.objects, [unit.id], reserved)) {
-        continue
-      }
-      const path = findPath(world, unit, point, state.objects, unit.terrain)
-      if (!path) {
-        continue
-      }
-      job.destinationId = target.id
-      state.events.push({ unitId: unit.id, ...point, waypoints: path })
-      return
-    }
-  }
+  return null
 }
 
 const findSource = (state: GatheringState, id: number | null) =>
   state.objects.find((object): object is ResourceNode => object.id === id && object.kind === 'resource')
 
 export const updateGathering = (state: GatheringState, delta: number) => {
+  if (!state.gathering.length) {
+    return
+  }
   state.gathering = state.gathering.filter((job) => {
     const unit = state.units.find((unit) => unit.id === job.unitId)
     if (!unit) {

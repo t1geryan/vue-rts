@@ -32,13 +32,7 @@ export default {
   actions: {
     refresh: ({ commit }: Context) => {
       try {
-        const library = readDrafts()
-        if (!Array.isArray(library)) {
-          return false
-        }
-        // Проверяем преобразование до замены библиотеки. Встроенные сценарии доступны и при ошибке чтения.
-        library.forEach(toScenario)
-        commit('SET_LIBRARY', library)
+        commit('SET_LIBRARY', readDrafts())
         return true
       } catch {
         return false

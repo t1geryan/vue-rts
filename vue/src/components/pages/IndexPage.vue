@@ -100,7 +100,7 @@
         :disabled="winners !== null"
         :aria-label="paused ? 'Продолжить' : 'Пауза'"
         :title="paused ? 'Продолжить (P)' : 'Пауза (P)'"
-        @click="() => setPaused(!paused)"
+        @click="() => store.dispatch('game/togglePause')"
       >
         <HudIcon class="shortcut__icon" :name="paused ? 'play' : 'pause'" />
       </button>
@@ -172,7 +172,9 @@
       <div class="rts__stats-table"><GameStats /></div>
       <div class="rts__dialog-actions">
         <button class="hud-button" @click="() => (dialog = 'menu')">Меню</button>
-        <button class="hud-button hud-button--primary" @click="() => loadScenario()">Сыграть ещё раз</button>
+        <button class="hud-button hud-button--primary" @click="() => store.dispatch('game/restartScenario')">
+          Сыграть ещё раз
+        </button>
       </div>
     </GameDialog>
   </main>
@@ -263,14 +265,14 @@ const nextFrame = (delta: number) => {
   store.dispatch('game/nextFrame', delta)
 }
 
-const setPaused = (value: boolean) => {
-  store.dispatch('game/setPaused', value)
+const loadScenario = (index: number, rule: VictoryRule) => {
+  store.dispatch('game/loadScenario', { index, rule }).then((started) => {
+    if (started) {
+      dialog.value = null
+    }
+  })
 }
 
-const loadScenario = (index?: number, rule?: VictoryRule) => {
-  dialog.value = null
-  store.dispatch('game/loadScenario', rule && index !== undefined ? { index, rule } : index)
-}
 const onKeyDown = (event: KeyboardEvent) => {
   if (dialog.value || winners.value !== null) {
     return
@@ -294,7 +296,7 @@ const onKeyDown = (event: KeyboardEvent) => {
   ) {
     return
   }
-  setPaused(!paused.value)
+  store.dispatch('game/togglePause')
 }
 
 const attackCursor = computed(() => {

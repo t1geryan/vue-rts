@@ -8,6 +8,15 @@ export type TileMap = {
   bridges?: { x: number; y: number }[]
 }
 
+export const validMapSize = (size: number) => Number.isInteger(size) && size >= 1 && size <= 80
+export const validTileMap = ({ size, water, bridges }: TileMap) =>
+  validMapSize(size) &&
+  Array.isArray(water) &&
+  water.length === size * size &&
+  water.every((cell) => typeof cell === 'boolean') &&
+  (bridges === undefined ||
+    (Array.isArray(bridges) && bridges.every(({ x, y }) => Number.isFinite(x) && Number.isFinite(y))))
+
 export type World = { width: number; height: number; map?: TileMap }
 
 export const worldFor = ({ map }: { map?: TileMap }): World => ({

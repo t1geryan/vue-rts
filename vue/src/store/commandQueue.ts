@@ -10,7 +10,12 @@ export default {
       ;(state.byUnit[move.unitId] ??= []).push(move)
     },
     SHIFT: (state: QueueState, id: number) => {
-      state.byUnit[id]?.shift()
+      const queue = state.byUnit[id]
+      if (queue?.length > 1) {
+        queue.shift()
+      } else {
+        delete state.byUnit[id]
+      }
     },
     RESET: (state: QueueState) => {
       state.byUnit = {}

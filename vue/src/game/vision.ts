@@ -3,16 +3,16 @@ import type { MapObject } from './occupancy'
 import type { Unit } from './Unit'
 
 type Footprint = { x: number; y: number; size?: number }
-export type Sight = {
+type Sight = {
   tiles: Uint8Array
   sources: string
   memory: Map<number, MapObject>
 }
 
 export type NationSight = Record<number, Sight>
-export const unknown = 0,
-  explored = 1,
-  visible = 2
+export const unknown = 0
+const explored = 1
+const visible = 2
 
 const columns = (world: World) => world.width / gridSize
 const rows = (world: World) => world.height / gridSize

@@ -1,5 +1,5 @@
 import { type World, gridSize, worldToScreen, screenToWorld } from './map'
-import type { ResourceStock, ResourceType } from './resources'
+import { emptyStock, type ResourceStock, type ResourceType } from './resources'
 import { overlapsWater } from './terrain'
 import type { Unit } from './Unit'
 
@@ -20,6 +20,15 @@ export type Building = Footprint & {
   maxHealth: number
   health: number
 } & ({ kind: 'building' | 'market' } | { kind: 'warehouse'; stock: ResourceStock })
+
+export type BuildingSetup = Footprint & { group: number; kind?: Building['kind'] }
+
+export const createBuilding = (id: number, setup: BuildingSetup): Building => {
+  const { x, y, group, size, kind = 'building' } = setup
+  const health = 150 * size
+  const base = { id, x, y, group, size, health, maxHealth: health }
+  return kind === 'warehouse' ? { ...base, kind, stock: emptyStock() } : { ...base, kind }
+}
 
 export type ResourceNode = Footprint & {
   id: number

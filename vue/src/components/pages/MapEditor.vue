@@ -35,8 +35,8 @@
           <input v-model.trim="draftName" maxlength="80" />
         </label>
         <strong>{{ draft.size }} × {{ draft.size }}</strong>
-        <button class="editor__button" @click="() => save(false)">Сохранить</button>
-        <button class="editor__button" :disabled="!validRule(launchRule)" @click="() => save(true)">
+        <button class="editor__button" @click="() => store.dispatch('editor/save')">Сохранить</button>
+        <button class="editor__button" :disabled="!validRule(launchRule)" @click="() => saveAndPlay()">
           Сохранить и играть
         </button>
         <button class="editor__button" @click="() => close()">К списку карт</button>
@@ -289,7 +289,12 @@ const goToGame = (launched: boolean) => {
   }
 }
 const launch = (item: Draft) => store.dispatch('editor/launch', item.id).then(goToGame)
-const save = (play: boolean) => store.dispatch('editor/save', play).then(goToGame)
+const saveAndPlay = () =>
+  store.dispatch('editor/save').then((saved) => {
+    if (saved && draft.value) {
+      return launch(draft.value)
+    }
+  })
 
 const occupantColor = (cell: number) => {
   const placement = occupants.value[cell]

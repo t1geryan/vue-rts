@@ -2,6 +2,7 @@ import type { ActionContext } from 'vuex'
 
 import { findTarget } from '@/game/combat'
 import { isEnemy } from '@/game/diplomacy'
+import { formationMoves } from '@/game/formation'
 import { worldFor } from '@/game/map'
 import type { AttackTarget, UnitRole } from '@/game/Unit'
 import { inSight } from '@/game/vision'
@@ -86,7 +87,51 @@ const interactWithTarget = (ctx: Context, { target, queue }: { target: AttackTar
   commit('ATTACK', { unitIds, target })
 }
 
+const busyIds = (state: GameState) =>
+  new Set([...state.events, ...state.attacks, ...state.gathering].map((event) => event.unitId))
+
+export const advanceQueue = ({ state, rootState, commit }: Context) => {
+  const queued = Object.keys(rootState.commandQueue.byUnit).map(Number)
+  if (!queued.length) {
+    return
+  }
+  const busy = busyIds(state)
+  for (const id of queued) {
+    if (busy.has(id)) {
+      continue
+    }
+    const next = rootState.commandQueue.byUnit[id][0]
+    if (!next || !state.units.some((unit) => unit.id === id)) {
+      commit('commandQueue/CLEAR', [id], { root: true })
+      continue
+    }
+    // Если точка недоступна, на следующем кадре попробуем следующую.
+    commit('commandQueue/SHIFT', id, { root: true })
+    commit('SET_MOVE_EVENTS', [next])
+  }
+}
+
 export const commands = {
+  moveSelected: ({ state, rootState, commit }: Context, { x, y, queue }: PointCommand) => {
+    const moves = formationMoves(worldFor(state.scenario), selectedPlayerUnits(state), x, y)
+    if (!moves.length) {
+      return
+    }
+    if (queue) {
+      const busy = busyIds(state)
+      moves.forEach((move) => {
+        if (busy.has(move.unitId) || rootState.commandQueue.byUnit[move.unitId]?.length) {
+          commit('commandQueue/ADD', move, { root: true })
+        } else {
+          commit('SET_MOVE_EVENTS', [move])
+        }
+      })
+    } else {
+      const ids = moves.map((move) => move.unitId)
+      commit('commandQueue/CLEAR', ids, { root: true })
+      commit('SET_MOVE_EVENTS', moves)
+    }
+  },
   interactWithTarget,
   gatherSelected,
   selectTarget: (

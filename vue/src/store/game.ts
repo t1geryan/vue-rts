@@ -3,21 +3,26 @@ import type { ActionContext } from 'vuex'
 import { attackNearestEnemies, updateAttacks, removeDead } from '@/game/combat'
 import { aliveGroups, decideAlliance, isAllied, isEnemy, pairKey } from '@/game/diplomacy'
 import { startingStock, groupStores, spend, unitCosts, buildingCost, type Exchange } from '@/game/economy'
-import { formationMoves } from '@/game/formation'
 import { updateGathering } from '@/game/gathering'
 import { groupName } from '@/game/groups'
 import { worldFor, worldToScreen } from '@/game/map'
 import { planMoves, updateMovement } from '@/game/movement'
-import { UNIT_RADIUS, findFreePosition, type Building, type MapObject } from '@/game/occupancy'
-import { emptyStock, type GatherEvent, type ResourceStock } from '@/game/resources'
+import {
+  UNIT_RADIUS,
+  findFreePosition,
+  createBuilding,
+  type Building,
+  type MapObject,
+} from '@/game/occupancy'
+import type { GatherEvent, ResourceStock } from '@/game/resources'
 import { presets, createScenario, type Scenario } from '@/game/scenarios'
 import { newStats, type Stats } from '@/game/stats'
 import { getTerrain } from '@/game/terrain'
 import { Unit, type AttackEvent, type AttackTarget, type MoveEvent, type UnitRole } from '@/game/Unit'
-import { defaultRule, validRule, type VictoryRule } from '@/game/victory'
+import { defaultRule, determineWinners, validRule, type VictoryRule } from '@/game/victory'
 import { createVision, updateSight, inSight, type NationSight } from '@/game/vision'
 
-import { commands, resetMode } from './commands'
+import { advanceQueue, commands, resetMode } from './commands'
 import { gameGetters, selectedPlayerUnits, validBuilding } from './gameGetters'
 import type { RootState } from './useStore'
 
@@ -45,35 +50,12 @@ export type GameState = {
   nextUnitId: number
 }
 
-const checkGameEnd = (state: GameState) => {
-  if (state.winners !== null) {
+const finishGameIfNeeded = (state: GameState) => {
+  const winners = determineWinners(state)
+  if (winners === null) {
     return
   }
-  const { mode, goldTarget } = state.victory
-  let groups: number[]
-  if (mode === 'economy') {
-    groups = Object.keys(state.reserves)
-      .map(Number)
-      .filter(
-        (group) =>
-          groupStores(state.reserves[group], state.objects, group).reduce(
-            (sum, stock) => sum + stock.gold,
-            0,
-          ) >= goldTarget,
-      )
-    if (!groups.length) {
-      return
-    }
-  } else {
-    if (state.startGroupCount < 2) {
-      return
-    }
-    groups = mode === 'units' ? [...new Set(state.units.map((unit) => unit.group))] : aliveGroups(state)
-    if (groups.some((a) => groups.some((b) => isEnemy(state.alliances, a, b)))) {
-      return
-    }
-  }
-  state.winners = groups
+  state.winners = winners
   state.events = []
   state.attacks = []
   state.gathering = []
@@ -112,16 +94,23 @@ const scenarioState = (scenario: Scenario, victory = defaultRule()): GameState =
   }
 }
 
-const stopUnits = (state: GameState, ids: number[]) => {
-  state.events = state.events.filter((event) => !ids.includes(event.unitId))
+const cancelAttacksAndGathering = (state: GameState, ids: number[]) => {
   state.attacks = state.attacks.filter((attack) => !ids.includes(attack.unitId))
   state.gathering = state.gathering.filter((job) => !ids.includes(job.unitId))
 }
 
+const stopUnits = (state: GameState, ids: number[]) => {
+  cancelAttacksAndGathering(state, ids)
+  state.events = state.events.filter((event) => !ids.includes(event.unitId))
+}
+
 type GameContext = ActionContext<GameState, RootState>
 
-const busyIds = (state: GameState) =>
-  new Set([...state.events, ...state.attacks, ...state.gathering].map((event) => event.unitId))
+const startScenario = (ctx: GameContext, scenario: Scenario, rule: VictoryRule) => {
+  resetMode(ctx)
+  ctx.commit('commandQueue/RESET', undefined, { root: true })
+  ctx.commit('LOAD_SCENARIO', { scenario, rule })
+}
 
 export default {
   namespaced: true,
@@ -130,7 +119,7 @@ export default {
   mutations: {
     LOAD_SCENARIO: (state: GameState, { scenario, rule }: { scenario: Scenario; rule: VictoryRule }) => {
       Object.assign(state, scenarioState(scenario, rule))
-      checkGameEnd(state)
+      finishGameIfNeeded(state)
     },
     SELECT_UNITS: (state: GameState, ids: number[]) => {
       const world = worldFor(state.scenario)
@@ -140,8 +129,8 @@ export default {
       })
       state.selectedObjectId = null
     },
-    SET_PAUSED: (state: GameState, paused: boolean) => {
-      state.paused = paused
+    TOGGLE_PAUSE: (state: GameState) => {
+      state.paused = !state.paused
     },
     SET_PLAYER_GROUP: (state: GameState, group: number) => {
       state.playerGroup = group
@@ -206,17 +195,7 @@ export default {
       ) {
         return
       }
-      state.units.push(
-        new Unit(
-          state.nextUnitId++,
-          point.x,
-          point.y,
-          role === 'worker' ? 120 : 140,
-          'land',
-          object.group,
-          role,
-        ),
-      )
+      state.units.push(new Unit(state.nextUnitId++, { ...point, group: object.group, role }))
       updateSight(state)
     },
     STOP_UNITS: stopUnits,
@@ -227,18 +206,17 @@ export default {
       state.units = state.units.filter((unit) => !ids.includes(unit.id))
       stopUnits(state, ids)
       updateSight(state)
-      checkGameEnd(state)
+      finishGameIfNeeded(state)
     },
     ATTACK: (state: GameState, { unitIds, target }: { unitIds: number[]; target: AttackTarget }) => {
       stopUnits(state, unitIds)
-      state.attacks.push(...unitIds.map((unitId) => ({ unitId, target, cooldown: 0 })))
-    },
-    STOP_ATTACKS: (state: GameState, ids: number[]) => {
-      state.attacks = state.attacks.filter((attack) => !ids.includes(attack.unitId))
+      state.attacks.push(...unitIds.map((unitId) => ({ unitId, target })))
     },
     SET_MOVE_EVENTS: (state: GameState, moves: MoveEvent[]) => {
-      const ids = moves.map((move) => move.unitId)
-      state.gathering = state.gathering.filter((job) => !ids.includes(job.unitId))
+      cancelAttacksAndGathering(
+        state,
+        moves.map((move) => move.unitId),
+      )
       planMoves(state, moves)
     },
     GATHER: (
@@ -259,7 +237,7 @@ export default {
       const reserve = state.reserves[group]
       if (spend(groupStores(reserve, state.objects, group), { [from]: amount })) {
         reserve[to] += received
-        checkGameEnd(state)
+        finishGameIfNeeded(state)
       }
     },
     PLACE_BUILDING: (
@@ -277,31 +255,15 @@ export default {
       ) {
         return
       }
-      const health = 150 * building.size
-      const object = {
-        ...building,
-        id: state.nextObjectId++,
-        group: state.playerGroup,
-        maxHealth: health,
-        health,
-      }
-      state.objects.push(
-        building.kind === 'warehouse'
-          ? { ...object, kind: 'warehouse', stock: emptyStock() }
-          : { ...object, kind: building.kind ?? 'building' },
-      )
+      state.objects.push(createBuilding(state.nextObjectId++, { ...building, group: state.playerGroup }))
       updateSight(state, true)
-      planMoves(
-        state,
-        state.events.map(({ unitId, x, y }) => ({ unitId, x, y })),
-      )
+      planMoves(state, state.events)
     },
     NEXT_FRAME: (state: GameState, delta: number) => {
-      if (state.paused || state.winners !== null) {
-        return
+      if (state.events.length) {
+        updateMovement(state, delta)
+        updateSight(state)
       }
-      updateMovement(state, delta)
-      updateSight(state)
       attackNearestEnemies(state, delta)
       updateAttacks(state, delta)
       const entityCount = state.units.length + state.objects.length
@@ -323,7 +285,7 @@ export default {
           state.selectedObjectId = null
         }
       }
-      checkGameEnd(state)
+      finishGameIfNeeded(state)
     },
   },
 
@@ -333,7 +295,7 @@ export default {
       resetMode(ctx)
       ctx.commit('SELECT_UNITS', ids)
     },
-    setPaused: ({ commit }: GameContext, payload: boolean) => commit('SET_PAUSED', payload),
+    togglePause: ({ commit }: GameContext) => commit('TOGGLE_PAUSE'),
     setPlayerGroup: (ctx: GameContext, group: number) => {
       resetMode(ctx)
       ctx.commit('SET_PLAYER_GROUP', group)
@@ -348,24 +310,20 @@ export default {
       commit('EXCHANGE', { ...trade, received: quote.received })
       return quote
     },
-    loadScenario: (ctx: GameContext, launch?: number | { index: number; rule: VictoryRule }) => {
-      const index = typeof launch === 'number' ? launch : launch?.index
-      const rule =
-        launch === undefined ? ctx.state.victory : typeof launch === 'number' ? defaultRule() : launch.rule
-      const scenario = index === undefined ? ctx.state.scenario : ctx.rootGetters['scenarios/list'][index]
+    loadScenario: (ctx: GameContext, { index, rule }: { index: number; rule: VictoryRule }) => {
+      const scenario = ctx.rootGetters['scenarios/list'][index]
       if (!scenario || !validRule(rule)) {
         return false
       }
-      resetMode(ctx)
-      ctx.commit('commandQueue/RESET', undefined, { root: true })
-      ctx.commit('LOAD_SCENARIO', { scenario, rule })
+      startScenario(ctx, scenario, rule)
       return true
     },
-    nextFrame: ({ state, rootState, commit }: GameContext, delta: number) => {
+    restartScenario: (ctx: GameContext) => startScenario(ctx, ctx.state.scenario, ctx.state.victory),
+    nextFrame: (ctx: GameContext, delta: number) => {
+      const { state, rootState, commit } = ctx
       if (state.paused || state.winners !== null) {
         return
       }
-      const before = busyIds(state)
       commit('NEXT_FRAME', delta)
       if (rootState.gameUi.mode && !selectedPlayerUnits(state).length) {
         commit('gameUi/RESET', null, { root: true })
@@ -373,23 +331,7 @@ export default {
       if (state.winners !== null) {
         return
       }
-      const after = busyIds(state)
-
-      before.forEach((id) => {
-        if (after.has(id)) {
-          return
-        }
-        if (!state.units.some((unit) => unit.id === id)) {
-          commit('commandQueue/CLEAR', [id], { root: true })
-          return
-        }
-        const next = rootState.commandQueue.byUnit[id]?.[0]
-        if (!next) {
-          return
-        }
-        commit('commandQueue/SHIFT', id, { root: true })
-        commit('SET_MOVE_EVENTS', [next])
-      })
+      advanceQueue(ctx)
     },
     selectArea: (
       { state, commit }: GameContext,
@@ -423,30 +365,6 @@ export default {
       }
       const ids = selectedPlayerUnits(state).map((unit) => unit.id)
       commit('SELECT_UNITS', ids.includes(id) ? ids.filter((selectedId) => selectedId !== id) : [...ids, id])
-    },
-    moveSelected: (
-      { state, commit }: GameContext,
-      { x, y, queue }: { x: number; y: number; queue: boolean },
-    ) => {
-      const moves = formationMoves(worldFor(state.scenario), selectedPlayerUnits(state), x, y)
-      if (!moves.length) {
-        return
-      }
-      if (queue) {
-        const busy = busyIds(state)
-        moves.forEach((move) => {
-          if (busy.has(move.unitId)) {
-            commit('commandQueue/ADD', move, { root: true })
-          } else {
-            commit('SET_MOVE_EVENTS', [move])
-          }
-        })
-      } else {
-        const ids = moves.map((move) => move.unitId)
-        commit('commandQueue/CLEAR', ids, { root: true })
-        commit('STOP_ATTACKS', ids)
-        commit('SET_MOVE_EVENTS', moves)
-      }
     },
   },
 }

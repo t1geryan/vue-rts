@@ -17,7 +17,6 @@
     />
     <GameModel
       :model="object.kind === 'building' ? 'barracks' : object.kind"
-      :view="view"
       :x="center.x"
       :y="center.y"
       :scale="scale"
@@ -29,7 +28,7 @@
       pointer-events="none"
       :transform="`translate(${center.x - 30} ${labelY - 5})`"
     >
-      <title v-if="!remembered">{{ object.health }}/{{ object.maxHealth }} HP</title>
+      <title>{{ object.health }}/{{ object.maxHealth }} HP</title>
       <rect class="map-health__track" width="60" height="7" rx="2" />
       <rect
         x="1"
@@ -60,7 +59,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import type { BuildingView } from '@/game/facing'
 import { groupColor } from '@/game/groups'
 import { tileWidth, worldToScreen } from '@/game/map'
 import { buildingNames, objectCorners, type Building } from '@/game/occupancy'
@@ -68,16 +66,12 @@ import { resourceNames, resourceTypes } from '@/game/resources'
 
 import GameModel from './GameModel.vue'
 
-const props = withDefaults(
-  defineProps<{
-    remembered?: boolean
-    object: Building
-    health: boolean
-    selected?: boolean
-    view?: BuildingView
-  }>(),
-  { view: '0' },
-)
+const props = defineProps<{
+  remembered?: boolean
+  object: Building
+  health: boolean
+  selected?: boolean
+}>()
 const emit = defineEmits<{ select: []; target: [queue: boolean] }>()
 const corners = computed(() => objectCorners(props.object))
 const points = computed(() => corners.value.map((point) => `${point.x},${point.y}`).join(' '))

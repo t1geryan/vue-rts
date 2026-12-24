@@ -1,17 +1,10 @@
 import type { ActionContext } from 'vuex'
 
 import { startingStock } from '@/game/economy'
-import {
-  footprint,
-  isBuildingKind,
-  newDraft,
-  stockValid,
-  type Draft,
-  type Piece,
-  type Placement,
-} from '@/game/editor'
+import { footprint, isBuildingKind, newDraft, type Draft, type Piece, type Placement } from '@/game/editor'
 import { nationCount } from '@/game/groups'
-import { resourceNames, type ResourceType } from '@/game/resources'
+import { validMapSize } from '@/game/map'
+import { resourceNames, stockValid, type ResourceType } from '@/game/resources'
 import { defaultRule, type VictoryRule } from '@/game/victory'
 
 import type { RootState } from './useStore'
@@ -244,7 +237,7 @@ export default {
     tools: ({ commit }: Context, changes: Partial<EditorTools>) => commit('TOOLS', changes),
     create: ({ state, commit }: Context) => {
       const { size } = state.tools
-      if (Number.isInteger(size) && size >= 1 && size <= 80) {
+      if (validMapSize(size)) {
         commit('OPEN', newDraft(size))
       }
     },
@@ -260,7 +253,7 @@ export default {
     editSide: ({ commit }: Context, edit: SideEdit) => commit('EDIT_SIDE', edit),
     paint,
     fill,
-    save: ({ state, commit, dispatch }: Context, play: boolean) => {
+    save: ({ state, commit, dispatch }: Context) => {
       const current = state.draft
       if (!current?.name || current.sides.some((side) => !stockValid(side.stock))) {
         commit('MESSAGE', 'Укажите название и целые неотрицательные запасы для каждой группы.')
@@ -273,7 +266,7 @@ export default {
           return false
         }
         commit('SAVED', snapshot)
-        return play && dispatch('launch', current.id)
+        return true
       })
     },
     remove: ({ rootState, commit, dispatch }: Context, id: string) => {

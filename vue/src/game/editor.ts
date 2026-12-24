@@ -1,7 +1,8 @@
 import { startingStock } from './economy'
-import { gridSize } from './map'
+import { nationCount } from './groups'
+import { gridSize, validTileMap } from './map'
 import { buildingNames } from './occupancy'
-import { resourceNames, resourceTypes, type ResourceStock } from './resources'
+import { resourceNames, stockValid, type ResourceStock } from './resources'
 import type { Scenario } from './scenarios'
 import { roleNames } from './Unit'
 
@@ -91,8 +92,31 @@ export const toScenario = (draft: Draft): Scenario => {
   return scenario
 }
 
-export const stockValid = (stock: ResourceStock) =>
-  resourceTypes.every((type) => Number.isSafeInteger(stock[type]) && stock[type] >= 0)
+const validDraft = (draft: Draft) => {
+  if (!draft?.id || !draft.name || !validTileMap(draft) || !Array.isArray(draft.sides)) {
+    return false
+  }
+  const validOwner = (group: number) => Number.isInteger(group) && group >= 1 && group <= draft.sides.length
+  return (
+    draft.sides.length <= nationCount &&
+    validOwner(draft.player) &&
+    draft.sides.every((side) => typeof side?.aggressive === 'boolean' && stockValid(side.stock)) &&
+    Array.isArray(draft.placements) &&
+    draft.placements.every(
+      (item) =>
+        Object.hasOwn(pieces, item?.kind) &&
+        Number.isInteger(item.cell) &&
+        item.cell >= 0 &&
+        Number.isInteger(item.size) &&
+        item.size > 0 &&
+        footprint(draft.size, item).length > 0 &&
+        (item.kind in resourceNames
+          ? Number.isSafeInteger(item.amount) && item.amount > 0
+          : validOwner(item.group)),
+    )
+  )
+}
+
 const storageKey = 'vue-rts.editor.v2'
 
 // В старых картах «Армяне» были девятой нацией. Ресурсы не принадлежат игрокам.
@@ -112,11 +136,14 @@ const migrateDraft = (draft: Draft): Draft => {
 
 export const readDrafts = (): Draft[] => {
   const saved = localStorage.getItem(storageKey)
-  if (saved !== null) {
-    return JSON.parse(saved)
+  const drafts: Draft[] =
+    saved === null
+      ? JSON.parse(localStorage.getItem('vue-rts.editor.v1') ?? '[]').map(migrateDraft)
+      : JSON.parse(saved)
+  if (!Array.isArray(drafts) || !drafts.every(validDraft)) {
+    throw new Error('Некорректная библиотека карт')
   }
-  const oldDrafts: Draft[] = JSON.parse(localStorage.getItem('vue-rts.editor.v1') ?? '[]')
-  return oldDrafts.map(migrateDraft)
+  return drafts
 }
 
 export const deleteDraft = (id: string) => {

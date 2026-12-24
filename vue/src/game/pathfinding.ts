@@ -1,17 +1,33 @@
 import { type World, gridSize, tileWidth, tileHeight, worldToScreen, screenToWorld } from './map'
 import { UNIT_RADIUS, distanceToObject, objectHalf, type MapObject } from './occupancy'
-import { getTerrain, type Terrain } from './terrain'
+import { getTerrain, lake, type Terrain } from './terrain'
 
 type Point = { x: number; y: number }
 
-// Try a direct line first, then the corners around each building.
+type SegmentCheck = (from: Point, to: Point) => boolean
+
+// Все варианты подхода к одной цели проверяем за один обход карты.
 export const findPath = (
   world: World,
   start: Point,
-  target: Point,
+  targets: Point[],
   objects: MapObject[],
   terrain: Terrain,
 ): Point[] | null => {
+  if (!targets.length) {
+    return null
+  }
+  const clear = createSegmentCheck(world, objects, terrain)
+  const direct = targets.find((point) => clear(start, point))
+  if (direct) {
+    return [direct]
+  }
+  return world.map
+    ? findTilePath(world.map.size, start, targets, clear)
+    : findCornerPath(start, targets, objects, terrain, clear)
+}
+
+const createSegmentCheck = (world: World, objects: MapObject[], terrain: Terrain): SegmentCheck => {
   const valid = (point: Point) =>
     Math.abs(point.x) <= world.width / 2 &&
     Math.abs(point.y) <= world.height / 2 &&
@@ -23,7 +39,7 @@ export const findPath = (
     const dy = (object.size * tileHeight) / 2 + UNIT_RADIUS
     return { object, left: x - dx, right: x + dx, top: y - dy, bottom: y + dy }
   })
-  const clear = (from: Point, to: Point) => {
+  return (from: Point, to: Point) => {
     if (!valid(from) || !valid(to)) {
       return false
     }
@@ -47,25 +63,34 @@ export const findPath = (
         distanceToObject(a, b, object) >= UNIT_RADIUS - 0.01,
     )
   }
+}
+
+const findCornerPath = (
+  start: Point,
+  targets: Point[],
+  objects: MapObject[],
+  terrain: Terrain,
+  clear: SegmentCheck,
+): Point[] | null => {
   const distance = (a: Point, b: Point) => {
     const from = worldToScreen(a.x, a.y)
     const to = worldToScreen(b.x, b.y)
     return Math.hypot(to.x - from.x, to.y - from.y)
   }
 
-  if (clear(start, target)) {
-    return [target]
-  }
-
-  if (world.map) {
-    return findTilePath(world.map.size, start, target, clear)
-  }
-
   const axisX = worldToScreen(1, 0)
   const axisY = worldToScreen(0, 1)
   const gap =
     ((UNIT_RADIUS + 2) * Math.hypot(axisY.x, axisY.y)) / Math.abs(axisX.x * axisY.y - axisX.y * axisY.x)
-  const points: Point[] = [start, target]
+  const points: Point[] = [start, ...targets]
+  // У встроенных карт есть прямоугольное озеро, даже когда нет зданий.
+  if (terrain === 'land') {
+    for (const x of [lake.left - gap, lake.right + gap]) {
+      for (const y of [lake.top - gap, lake.bottom + gap]) {
+        points.push({ x, y })
+      }
+    }
+  }
   objects.forEach((object) => {
     const offset = objectHalf(object) + gap
     ;[
@@ -75,13 +100,11 @@ export const findPath = (
       [-1, 1],
     ].forEach(([sx, sy]) => {
       const point = { x: object.x + sx * offset, y: object.y + sy * offset }
-      if (valid(point)) {
-        points.push(point)
-      }
+      points.push(point)
     })
   })
 
-  // Dijkstra on these few points chooses the shorter side of the obstacle.
+  // Алгоритм Дейкстры выбирает ближайшую достижимую цель среди вершин графа.
   const distances = points.map((_, index) => (index === 0 ? 0 : Infinity))
   const previous = points.map(() => -1)
   const visited = points.map(() => false)
@@ -92,8 +115,15 @@ export const findPath = (
         current = i
       }
     }
-    if (current === -1 || distances[current] === Infinity || current === 1) {
+    if (current === -1 || distances[current] === Infinity) {
       break
+    }
+    if (current > 0 && current <= targets.length) {
+      const path: Point[] = []
+      for (let index = current; index !== 0; index = previous[index]) {
+        path.push(points[index])
+      }
+      return path.reverse()
     }
     visited[current] = true
     for (let next = 1; next < points.length; next++) {
@@ -107,43 +137,32 @@ export const findPath = (
       }
     }
   }
-  if (previous[1] === -1) {
-    return null
-  }
-  const path: Point[] = []
-  for (let index = 1; index !== 0; index = previous[index]) {
-    path.unshift(points[index])
-  }
-  return path
+  return null
 }
 
-// Search adjacent tile centres when a custom shoreline or building blocks the direct path.
-const findTilePath = (
-  size: number,
-  start: Point,
-  target: Point,
-  clear: (a: Point, b: Point) => boolean,
-): Point[] | null => {
+const findTilePath = (size: number, start: Point, targets: Point[], clear: SegmentCheck): Point[] | null => {
   const tile = (v: number) => Math.min(size - 1, Math.max(0, Math.floor(v / gridSize + size / 2)))
   const index = (p: Point) => tile(p.y) * size + tile(p.x)
   const center = (i: number) => ({
     x: ((i % size) + 0.5 - size / 2) * gridSize,
     y: (Math.floor(i / size) + 0.5 - size / 2) * gridSize,
   })
-  const first = index(start),
-    last = index(target)
+  const first = index(start)
+  const goals = targets.map((point) => ({ point, tile: index(point) }))
   const queue = [first]
   const parent = new Int32Array(size * size).fill(-1)
   parent[first] = first
   for (let head = 0; head < queue.length; head++) {
     const current = queue[head]
     const from = current === first ? start : center(current)
-    if (
-      Math.abs((current % size) - (last % size)) <= 1 &&
-      Math.abs(Math.floor(current / size) - Math.floor(last / size)) <= 1 &&
-      clear(from, target)
-    ) {
-      const path = [target]
+    const goal = goals.find(
+      ({ point, tile }) =>
+        Math.abs((current % size) - (tile % size)) <= 1 &&
+        Math.abs(Math.floor(current / size) - Math.floor(tile / size)) <= 1 &&
+        clear(from, point),
+    )
+    if (goal) {
+      const path = [goal.point]
       for (let i = current; i !== first; i = parent[i]) {
         path.push(center(i))
       }

@@ -2,7 +2,7 @@ import { createWebHistory, createRouter } from 'vue-router'
 
 import IndexPage from '@/components/pages/IndexPage.vue'
 
-export const ROUTES = {
+const ROUTES = {
   EXAMPLE: 'EXAMPLE',
   INDEX: 'INDEX',
 }

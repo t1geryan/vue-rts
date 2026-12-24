@@ -1,7 +1,7 @@
 import { type World, gridSize, worldToScreen } from './map'
 
 export type Terrain = 'land' | 'water'
-const lake = { left: -400, right: 0, top: 80, bottom: 480 }
+export const lake = { left: -400, right: 0, top: 80, bottom: 480 }
 
 const cell = (value: number, extent: number) => Math.floor((value + extent / 2) / gridSize)
 const ground = (world: World, x: number, y: number): Terrain => {

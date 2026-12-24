@@ -47,6 +47,9 @@ const approachPoint = (unit: Unit, place: Unit | Building) => {
 const AGGRESSION_INTERVAL = 0.5
 
 export const attackNearestEnemies = (state: GameState, delta: number) => {
+  if (!state.aggressiveGroups.length) {
+    return
+  }
   state.aggressionTimer += delta
   if (state.aggressionTimer < AGGRESSION_INTERVAL) {
     return
@@ -87,7 +90,7 @@ export const attackNearestEnemies = (state: GameState, delta: number) => {
     }
     if (nearest) {
       state.events = state.events.filter((move) => move.unitId !== unit.id)
-      state.attacks.push({ unitId: unit.id, target: nearest, cooldown: 0 })
+      state.attacks.push({ unitId: unit.id, target: nearest })
     } else if (!state.events.some((move) => move.unitId === unit.id)) {
       // Aggressive armies scout the scenario's starting positions without tracking hidden units.
       const destinations = state.scenario.units.filter((start) =>
@@ -99,10 +102,7 @@ export const attackNearestEnemies = (state: GameState, delta: number) => {
         return sight.tiles[(row * world.width) / gridSize + col] === unknown
       })
       if (destination) {
-        const [move] = planMoves(state, [{ unitId: unit.id, x: destination.x, y: destination.y }])
-        if (move) {
-          move.scouting = true
-        }
+        planMoves(state, [{ unitId: unit.id, x: destination.x, y: destination.y, scouting: true }])
       }
     }
   })
@@ -125,6 +125,15 @@ export const removeDead = (state: GameState) => {
 }
 
 export const updateAttacks = (state: GameState, delta: number) => {
+  // Смена цели и отмена приказа не ускоряют следующий удар.
+  for (const unit of state.units) {
+    if (unit.attackCooldown > 0) {
+      unit.attackCooldown = Math.max(0, unit.attackCooldown - delta)
+    }
+  }
+  if (!state.attacks.length) {
+    return
+  }
   const world = worldFor(state.scenario)
   state.attacks = state.attacks.filter((attack) => {
     const unit = state.units.find((unit) => unit.id === attack.unitId)
@@ -147,19 +156,17 @@ export const updateAttacks = (state: GameState, delta: number) => {
       if (move) {
         state.events = state.events.filter((event) => event !== move)
       }
-      attack.cooldown -= delta
-      if (attack.cooldown <= 0) {
+      if (unit.attackCooldown <= 1e-9) {
         place.health = Math.max(0, place.health - unit.power)
         // only last hit counts
         if (place.health === 0) {
           statsOf(state.stats, unit.group)[attack.target.kind === 'unit' ? 'units' : 'buildings']++
         }
-        attack.cooldown += 1 / unit.attackSpeed
+        unit.attackCooldown = 1 / unit.attackSpeed
       }
       return true
     }
 
-    attack.cooldown = 0
     const near = nearestPoint(move?.x ?? unit.x, move?.y ?? unit.y, place)
     const end = worldToScreen(move?.x ?? 0, move?.y ?? 0)
     const nearScreen = worldToScreen(near.x, near.y)
