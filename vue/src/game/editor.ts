@@ -1,8 +1,8 @@
-import type { Scenario } from './scenarios'
-import { gridSize } from './map'
 import { startingStock } from './economy'
+import { gridSize } from './map'
 import { buildingNames } from './occupancy'
 import { resourceNames, resourceTypes, type ResourceStock } from './resources'
+import type { Scenario } from './scenarios'
 import { roleNames } from './Unit'
 
 export const pieces = { ...roleNames, boat: 'Лодка', ...buildingNames, ...resourceNames }
@@ -10,66 +10,102 @@ export const isBuildingKind = (kind: string): kind is keyof typeof buildingNames
 export type Piece = keyof typeof pieces
 export type Placement = { cell: number; kind: Piece; group: number; size: number; amount: number }
 export type Draft = {
-  id: string; name: string; size: number; water: boolean[]; placements: Placement[]
-  sides: { stock: ResourceStock; aggressive: boolean }[]; player: number
+  id: string
+  name: string
+  size: number
+  water: boolean[]
+  placements: Placement[]
+  sides: { stock: ResourceStock; aggressive: boolean }[]
+  player: number
 }
 
 export const newDraft = (size: number): Draft => ({
-  id: Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8, '0')).join(''), name: 'Новая карта', size, water: Array(size * size).fill(false), placements: [],
-  sides: [false, true].map(aggressive => ({ stock: startingStock(), aggressive })), player: 1,
+  id: Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(16).padStart(8, '0')).join(''),
+  name: 'Новая карта',
+  size,
+  water: Array(size * size).fill(false),
+  placements: [],
+  sides: [false, true].map((aggressive) => ({ stock: startingStock(), aggressive })),
+  player: 1,
 })
 
-export const footprint = (size: number, p: Placement) => {
+export const footprint = (size: number, placement: Placement) => {
   const cells: number[] = []
-  if (p.cell % size + p.size > size || Math.floor(p.cell / size) + p.size > size) {
+  if (
+    (placement.cell % size) + placement.size > size ||
+    Math.floor(placement.cell / size) + placement.size > size
+  ) {
     return cells
   }
-  if (p.size <= 0) {
+  if (placement.size <= 0) {
     return cells
   }
-  const span = Math.ceil(p.size)
-  return Array.from({ length: span * span }, (_, index) =>
-    p.cell + Math.floor(index / span) * size + index % span)
+  const span = Math.ceil(placement.size)
+  return Array.from(
+    { length: span * span },
+    (_, index) => placement.cell + Math.floor(index / span) * size + (index % span),
+  )
 }
 
-export const toScenario = (d: Draft): Scenario => {
+export const toScenario = (draft: Draft): Scenario => {
   const scenario: Scenario = {
-    draftId: d.id, name: d.name, description: 'Пользовательская карта ' + d.size + ' × ' + d.size,
-    map: { size: d.size, water: d.water.slice() }, player: d.player,
-    reserves: Object.fromEntries(d.sides.map((side, i) => [i + 1, { ...side.stock }])),
-    units: [], objects: [], aggressiveGroups: d.sides.flatMap((side, i) => side.aggressive ? [i + 1] : []),
+    draftId: draft.id,
+    name: draft.name,
+    description: 'Пользовательская карта ' + draft.size + ' × ' + draft.size,
+    map: { size: draft.size, water: draft.water.slice() },
+    player: draft.player,
+    reserves: Object.fromEntries(draft.sides.map((side, i) => [i + 1, { ...side.stock }])),
+    units: [],
+    objects: [],
+    aggressiveGroups: draft.sides.flatMap((side, i) => (side.aggressive ? [i + 1] : [])),
   }
-  for (const p of d.placements) {
-    const x = (p.cell % d.size + (p.size - d.size) / 2) * gridSize
-    const y = (Math.floor(p.cell / d.size) + (p.size - d.size) / 2) * gridSize
-    if (isBuildingKind(p.kind)) {
-      scenario.objects.push({ x, y, kind: p.kind, group: p.group, size: p.size })
-    } else if (p.kind === 'fighter' || p.kind === 'archer' || p.kind === 'worker' || p.kind === 'boat') {
+  for (const placement of draft.placements) {
+    const x = ((placement.cell % draft.size) + (placement.size - draft.size) / 2) * gridSize
+    const y = (Math.floor(placement.cell / draft.size) + (placement.size - draft.size) / 2) * gridSize
+    if (isBuildingKind(placement.kind)) {
+      scenario.objects.push({ x, y, kind: placement.kind, group: placement.group, size: placement.size })
+    } else if (
+      placement.kind === 'fighter' ||
+      placement.kind === 'archer' ||
+      placement.kind === 'worker' ||
+      placement.kind === 'boat'
+    ) {
       scenario.units.push({
-        x, y, group: p.group, role: p.kind === 'boat' ? 'fighter' : p.kind,
-        terrain: p.kind === 'boat' ? 'water' : 'land'
+        x,
+        y,
+        group: placement.group,
+        role: placement.kind === 'boat' ? 'fighter' : placement.kind,
+        terrain: placement.kind === 'boat' ? 'water' : 'land',
       })
     } else {
-      scenario.objects.push({ x, y, size: 1, kind: 'resource', resource: p.kind, remaining: p.amount })
+      scenario.objects.push({
+        x,
+        y,
+        size: 1,
+        kind: 'resource',
+        resource: placement.kind,
+        remaining: placement.amount,
+      })
     }
   }
   return scenario
 }
 
-export const stockValid = (s: ResourceStock) => resourceTypes.every(k => Number.isSafeInteger(s[k]) && s[k] >= 0)
+export const stockValid = (stock: ResourceStock) =>
+  resourceTypes.every((type) => Number.isSafeInteger(stock[type]) && stock[type] >= 0)
 const storageKey = 'vue-rts.editor.v2'
 
 // В старых картах «Армяне» были девятой нацией. Ресурсы не принадлежат игрокам.
 const migrateDraft = (draft: Draft): Draft => {
-  const oldIds = [1, 2, 3, 4, 9].filter(id => id <= draft.sides.length)
+  const oldIds = [1, 2, 3, 4, 9].filter((id) => id <= draft.sides.length)
   const newId = (id: number) => oldIds.indexOf(id) + 1
   const placements = draft.placements
-    .filter(p => p.kind in resourceNames || oldIds.includes(p.group))
-    .map(p => ({ ...p, group: newId(p.group) || 1 }))
+    .filter((p) => p.kind in resourceNames || oldIds.includes(p.group))
+    .map((p) => ({ ...p, group: newId(p.group) || 1 }))
   return {
     ...draft,
     placements,
-    sides: oldIds.map(id => draft.sides[id - 1]),
+    sides: oldIds.map((id) => draft.sides[id - 1]),
     player: newId(draft.player) || 1,
   }
 }
@@ -84,16 +120,19 @@ export const readDrafts = (): Draft[] => {
 }
 
 export const deleteDraft = (id: string) => {
-  const remaining = readDrafts().filter(draft => draft.id !== id)
+  const remaining = readDrafts().filter((draft) => draft.id !== id)
   localStorage.setItem(storageKey, JSON.stringify(remaining))
   return remaining
 }
 
 export const writeDraft = (draft: Draft) => {
   const drafts = readDrafts()
-  const index = drafts.findIndex(d => d.id === draft.id)
-  if (index < 0) drafts.push(draft)
-  else drafts[index] = draft
+  const index = drafts.findIndex((item) => item.id === draft.id)
+  if (index < 0) {
+    drafts.push(draft)
+  } else {
+    drafts[index] = draft
+  }
   const serialized = JSON.stringify(drafts)
   localStorage.setItem(storageKey, serialized)
   return JSON.parse(serialized) as Draft[]

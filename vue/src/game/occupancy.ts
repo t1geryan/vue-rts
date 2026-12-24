@@ -1,7 +1,7 @@
-import type { Unit } from './Unit'
-import { world, gridSize, worldToScreen, screenToWorld } from './map'
-import { overlapsWater } from './terrain'
+import { type World, gridSize, worldToScreen, screenToWorld } from './map'
 import type { ResourceStock, ResourceType } from './resources'
+import { overlapsWater } from './terrain'
+import type { Unit } from './Unit'
 
 // Collision radius in projected SVG units.
 export const UNIT_RADIUS = 11
@@ -37,18 +37,25 @@ type Point = {
 
 type Place = Point & { radius: number }
 
-export const objectHalf = (object: { size: number }) => object.size * gridSize / 2
+export const objectHalf = (object: { size: number }) => (object.size * gridSize) / 2
 
 export const objectCorners = (object: Point & { size: number }) => {
   const half = objectHalf(object)
-  return [[-1, -1], [1, -1], [1, 1], [-1, 1]]
-    .map(([sx, sy]) => worldToScreen(object.x + sx * half, object.y + sy * half))
+  return [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ].map(([sx, sy]) => worldToScreen(object.x + sx * half, object.y + sy * half))
 }
 
 const pointToSegment = (point: Point, a: Point, b: Point) => {
   const dx = b.x - a.x
   const dy = b.y - a.y
-  const part = Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy || 1)))
+  const part = Math.max(
+    0,
+    Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy || 1)),
+  )
   return Math.hypot(point.x - a.x - dx * part, point.y - a.y - dy * part)
 }
 
@@ -75,11 +82,12 @@ export const distanceToObject = (from: Point, to: Point, object: Footprint) => {
   }
   return Math.min(
     ...edges.map(([c, d]) => Math.min(pointToSegment(from, c, d), pointToSegment(to, c, d))),
-    ...corners.map(corner => pointToSegment(corner, from, to)),
+    ...corners.map((corner) => pointToSegment(corner, from, to)),
   )
 }
 
 export const canOccupy = (
+  world: World,
   x: number,
   y: number,
   radius: number,
@@ -97,36 +105,48 @@ export const canOccupy = (
     return Math.hypot(point.x - otherPoint.x, point.y - otherPoint.y) < radius + other.radius - 0.01
   }
 
-  return !units.some(unit => !ignoredUnitIds.includes(unit.id)
-    && overlaps({ x: unit.x, y: unit.y, radius: UNIT_RADIUS }))
-    && !objects.some(object => distanceToObject(point, point, object) < radius - 0.01)
-    && !reserved.some(overlaps)
+  return (
+    !units.some(
+      (unit) => !ignoredUnitIds.includes(unit.id) && overlaps({ x: unit.x, y: unit.y, radius: UNIT_RADIUS }),
+    ) &&
+    !objects.some((object) => distanceToObject(point, point, object) < radius - 0.01) &&
+    !reserved.some(overlaps)
+  )
 }
 
-export const snapObject = (x: number, y: number, size: number) => {
+export const snapObject = (world: World, x: number, y: number, size: number) => {
   const left = Math.round((x + world.width / 2) / gridSize - size / 2) * gridSize - world.width / 2
   const top = Math.round((y + world.height / 2) / gridSize - size / 2) * gridSize - world.height / 2
-  return { x: left + size * gridSize / 2, y: top + size * gridSize / 2 }
+  return { x: left + (size * gridSize) / 2, y: top + (size * gridSize) / 2 }
 }
 
-export const canPlaceObject = (object: Point & { size: number }, units: Unit[], objects: MapObject[]) => {
+export const canPlaceObject = (
+  world: World,
+  object: Point & { size: number },
+  units: Unit[],
+  objects: MapObject[],
+) => {
   const half = objectHalf(object)
   if (Math.abs(object.x) + half > world.width / 2 || Math.abs(object.y) + half > world.height / 2) {
     return false
   }
-  if (overlapsWater(object.x - half, object.y - half, object.x + half, object.y + half)) {
+  if (overlapsWater(world, object.x - half, object.y - half, object.x + half, object.y + half)) {
     return false
   }
-  return !objects.some(other => {
-    const limit = half + objectHalf(other)
-    return Math.abs(other.x - object.x) < limit && Math.abs(other.y - object.y) < limit
-  }) && !units.some(unit => {
-    const point = worldToScreen(unit.x, unit.y)
-    return distanceToObject(point, point, object) < UNIT_RADIUS
-  })
+  return (
+    !objects.some((other) => {
+      const limit = half + objectHalf(other)
+      return Math.abs(other.x - object.x) < limit && Math.abs(other.y - object.y) < limit
+    }) &&
+    !units.some((unit) => {
+      const point = worldToScreen(unit.x, unit.y)
+      return distanceToObject(point, point, object) < UNIT_RADIUS
+    })
+  )
 }
 
 export const findFreePosition = (
+  world: World,
   x: number,
   y: number,
   units: Unit[],
@@ -149,7 +169,10 @@ export const findFreePosition = (
         if (Math.abs(point.x) > world.width / 2 || Math.abs(point.y) > world.height / 2) {
           continue
         }
-        if (canOccupy(point.x, point.y, UNIT_RADIUS, units, objects, ignoredUnitIds, reserved) && allowed(point.x, point.y)) {
+        if (
+          canOccupy(world, point.x, point.y, UNIT_RADIUS, units, objects, ignoredUnitIds, reserved) &&
+          allowed(point.x, point.y)
+        ) {
           return point
         }
       }

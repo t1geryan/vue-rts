@@ -1,8 +1,8 @@
+import { type World, worldToScreen, screenToWorld } from './map'
 import { UNIT_RADIUS } from './occupancy'
-import { world, worldToScreen, screenToWorld } from './map'
 import type { Unit, MoveEvent } from './Unit'
 
-export const formationMoves = (units: Unit[], x: number, y: number): MoveEvent[] => {
+export const formationMoves = (world: World, units: Unit[], x: number, y: number): MoveEvent[] => {
   const selected = [...units]
   if (!selected.length) {
     return []
@@ -13,15 +13,17 @@ export const formationMoves = (units: Unit[], x: number, y: number): MoveEvent[]
   const columns = Math.ceil(Math.sqrt(selected.length))
   const rows = Math.ceil(selected.length / columns)
 
-  const slots = selected.map((_, index) => {
-    const row = Math.floor(index / columns)
-    const countInRow = Math.min(columns, selected.length - row * columns)
-    const column = index % columns
-    return {
-      x: destination.x + (column - (countInRow - 1) / 2) * spacing,
-      y: destination.y + (row - (rows - 1) / 2) * spacing,
-    }
-  }).sort((a, b) => a.x - b.x)
+  const slots = selected
+    .map((_, index) => {
+      const row = Math.floor(index / columns)
+      const countInRow = Math.min(columns, selected.length - row * columns)
+      const column = index % columns
+      return {
+        x: destination.x + (column - (countInRow - 1) / 2) * spacing,
+        y: destination.y + (row - (rows - 1) / 2) * spacing,
+      }
+    })
+    .sort((a, b) => a.x - b.x)
   selected.sort((a, b) => worldToScreen(a.x, a.y).x - worldToScreen(b.x, b.y).x)
 
   return selected.map((unit, index) => {

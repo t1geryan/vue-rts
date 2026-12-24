@@ -33,3 +33,12 @@ const marks = [
   'M24 11 35 25 24 39 13 25zm0 7-5 7 5 7 5-7z',
 ]
 </script>
+
+<style scoped lang="scss">
+:where(.crest) {
+  width: 22px;
+  height: 26px;
+  flex: none;
+  filter: drop-shadow(0 2px 1px #0e11159c);
+}
+</style>

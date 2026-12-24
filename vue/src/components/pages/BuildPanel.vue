@@ -1,24 +1,55 @@
 <template>
-  <button class="frame shortcut construction-toggle" aria-label="Строительство" :aria-expanded="expanded" @click="() => expanded = !expanded">
-    <HudIcon name="build" />
+  <button
+    class="hud-button frame shortcut construction-toggle"
+    aria-label="Строительство"
+    :aria-expanded="expanded"
+    @click="() => (expanded = !expanded)"
+  >
+    <HudIcon class="shortcut__icon" name="build" />
   </button>
-  <section class="frame construction" :class="{ 'construction--expanded': expanded }" aria-label="Строительство">
-    <h2 class="frame-title"><HudIcon name="build" />Строительство</h2>
+  <section
+    class="frame construction"
+    :class="{ 'construction--expanded': expanded }"
+    aria-label="Строительство"
+  >
+    <h2 class="hud-heading construction__title">
+      <HudIcon class="hud-heading__icon" name="build" />
+      Строительство
+    </h2>
     <div class="construction__plans">
-      <button v-for="plan in plans" :key="plan.label" class="model-btn"
-        :class="{ 'model-btn--active': size === plan.size && kind === plan.kind }"
-        :aria-label="plan.title" :title="plan.title" :disabled="!canAfford(stock, plan.cost)"
-        @mouseenter="() => hover = plan" @mouseleave="() => hover = null" @focus="() => hover = plan" @blur="() => hover = null"
-        @click="() => choose(plan)">
-        <HudModel :model="plan.kind === 'building' ? 'barracks' : plan.kind" :color="color"
-          :style="{ scale: plan.kind === 'building' ? 0.62 + plan.size * 0.1 : 1 }" />
+      <button
+        v-for="plan in plans"
+        :key="plan.label"
+        class="hud-button model-button"
+        :class="{ 'model-button--active': size === plan.size && kind === plan.kind }"
+        :aria-label="plan.title"
+        :title="plan.title"
+        :disabled="!canAfford(stock, plan.cost)"
+        @mouseenter="() => (hover = plan)"
+        @mouseleave="() => (hover = null)"
+        @focus="() => (hover = plan)"
+        @blur="() => (hover = null)"
+        @click="() => choose(plan)"
+      >
+        <HudModel
+          class="model-button__model"
+          :model="plan.kind === 'building' ? 'barracks' : plan.kind"
+          :color="color"
+          :style="{ scale: plan.kind === 'building' ? 0.62 + plan.size * 0.1 : 1 }"
+        />
         {{ plan.label }}
       </button>
     </div>
     <div v-if="hover" class="construction__cost frame">
-      <b>{{ buildingNames[hover.kind] }} {{ hover.size }}×{{ hover.size }}</b>
-      <span v-for="(n, resource) in hover.cost" :key="resource" class="construction__cost-item" :class="{ 'construction__cost-item--short': stock[resource] < n }">
-        <HudModel :model="resource" />{{ n }}
+      <b class="construction__name">{{ buildingNames[hover.kind] }} {{ hover.size }}×{{ hover.size }}</b>
+      <span
+        v-for="(amount, resource) in hover.cost"
+        :key="resource"
+        class="construction__cost-item"
+        :class="{ 'construction__cost-item--short': stock[resource] < (amount ?? 0) }"
+      >
+        <HudModel class="construction__resource" :model="resource" />
+        {{ amount }}
       </span>
     </div>
   </section>
@@ -26,9 +57,11 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+
 import { buildingCost, canAfford, describeCost } from '@/game/economy'
 import { buildingNames, type Building } from '@/game/occupancy'
 import type { ResourceStock } from '@/game/resources'
+
 import HudIcon from './HudIcon.vue'
 import HudModel from './HudModel.vue'
 
@@ -41,7 +74,11 @@ const makePlan = (size: number, kind: Building['kind']) => {
   return { kind, size, label, title, cost }
 }
 
-const plans = [...[1, 2, 3, 4].map(n => makePlan(n, 'building')), makePlan(2, 'warehouse'), makePlan(2, 'market')]
+const plans = [
+  ...[1, 2, 3, 4].map((n) => makePlan(n, 'building')),
+  makePlan(2, 'warehouse'),
+  makePlan(2, 'market'),
+]
 const hover = ref<ReturnType<typeof makePlan> | null>(null)
 const expanded = ref(false)
 const choose = (plan: ReturnType<typeof makePlan>) => {
@@ -52,7 +89,7 @@ const choose = (plan: ReturnType<typeof makePlan>) => {
 </script>
 
 <style scoped lang="scss">
-@use '@/assets/styles/variables' as ui;
+@use '@/assets/styles' as ui;
 
 .construction,
 .construction-toggle {
@@ -64,20 +101,21 @@ const choose = (plan: ReturnType<typeof makePlan>) => {
 .construction-toggle {
   display: none;
 
-  @include ui.compact {
+  @media (max-width: ui.$compact-width), (max-height: ui.$compact-height) {
     display: flex;
     bottom: var(--tray-top);
   }
 }
 
 .construction {
-  @include ui.square(var(--build-size));
+  width: var(--build-size);
+  height: var(--build-size);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: 8px;
   padding: 12px;
 
-  .frame-title {
+  &__title {
     font-size: 16px;
   }
 
@@ -89,7 +127,9 @@ const choose = (plan: ReturnType<typeof makePlan>) => {
   }
 
   &__cost {
-    @include ui.row(10px);
+    display: flex;
+    align-items: center;
+    gap: 10px;
     justify-content: center;
     position: absolute;
     bottom: calc(100% + 10px);
@@ -98,27 +138,30 @@ const choose = (plan: ReturnType<typeof makePlan>) => {
     font-size: 12px;
     white-space: nowrap;
     pointer-events: none;
+  }
 
-    b {
-      color: ui.$gold;
-    }
+  &__name {
+    color: ui.$color-gold;
+  }
 
-    svg {
-      @include ui.square(22px);
-    }
+  &__resource {
+    width: 22px;
+    height: 22px;
   }
 
   &__cost-item {
-    @include ui.row(6px);
+    display: flex;
+    align-items: center;
+    gap: 6px;
     justify-content: center;
-    color: ui.$muted;
+    color: ui.$color-muted;
 
     &--short {
       color: #ffa08a;
     }
   }
 
-  @include ui.compact {
+  @media (max-width: ui.$compact-width), (max-height: ui.$compact-height) {
     display: none;
     bottom: calc(var(--tray-top) + 45px);
     max-height: calc(100% - var(--tray-top) - 50px);

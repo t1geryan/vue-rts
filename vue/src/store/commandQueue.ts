@@ -7,7 +7,7 @@ export default {
   state: (): QueueState => ({ byUnit: {} }),
   mutations: {
     ADD: (state: QueueState, move: MoveEvent) => {
-      (state.byUnit[move.unitId] ??= []).push(move)
+      ;(state.byUnit[move.unitId] ??= []).push(move)
     },
     SHIFT: (state: QueueState, id: number) => {
       state.byUnit[id]?.shift()
@@ -16,7 +16,7 @@ export default {
       state.byUnit = {}
     },
     CLEAR: (state: QueueState, ids: number[]) => {
-      ids.forEach(id => delete state.byUnit[id])
+      ids.forEach((id) => delete state.byUnit[id])
     },
   },
 }

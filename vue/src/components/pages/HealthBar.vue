@@ -1,7 +1,11 @@
 <template>
   <div class="health" role="progressbar" aria-label="Здоровье" :aria-valuenow="health" :aria-valuemax="max">
-    <div class="health__fill" :class="{ 'health__fill--low': percent <= 50, 'health__fill--critical': percent <= 25 }" :style="{ width: percent + '%' }" />
-    <b>{{ health }} / {{ max }}</b>
+    <div
+      class="health__fill"
+      :class="{ 'health__fill--low': percent > 25 && percent <= 50, 'health__fill--critical': percent <= 25 }"
+      :style="{ width: percent + '%' }"
+    />
+    <b class="health__label">{{ health }} / {{ max }}</b>
   </div>
 </template>
 
@@ -9,11 +13,11 @@
 import { computed } from 'vue'
 
 const props = defineProps<{ health: number; max: number }>()
-const percent = computed(() => props.health / props.max * 100)
+const percent = computed(() => (props.health / props.max) * 100)
 </script>
 
 <style scoped lang="scss">
-@use '@/assets/styles/variables' as ui;
+@use '@/assets/styles' as ui;
 
 .health {
   position: relative;
@@ -24,13 +28,17 @@ const percent = computed(() => props.health / props.max * 100)
   background: #100f12;
   border: 1px solid #af9364;
   border-radius: 4px;
-  box-shadow: 0 2px 2px #0e1219, inset 0 0 0 1px #050809;
+  box-shadow:
+    0 2px 2px #0e1219,
+    inset 0 0 0 1px #050809;
 
   &__fill {
     height: 100%;
     border-radius: 1px;
     background: linear-gradient(#ffffff46, transparent 48%, #0003 52%, #0002), #528c42;
-    box-shadow: inset 0 1px #f4ffd679, inset 0 -2px #15201066;
+    box-shadow:
+      inset 0 1px #f4ffd679,
+      inset 0 -2px #15201066;
 
     &--low {
       background-color: #b67724;
@@ -41,14 +49,16 @@ const percent = computed(() => props.health / props.max * 100)
     }
   }
 
-  b {
+  &__label {
     position: absolute;
     inset: 0;
     display: grid;
     place-items: center;
     font: bold 12px ui.$font;
     color: #fffbe6;
-    text-shadow: 0 1px 2px #000, 0 0 4px #000;
+    text-shadow:
+      0 1px 2px #000,
+      0 0 4px #000;
   }
 }
 </style>

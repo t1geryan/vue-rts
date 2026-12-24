@@ -1,25 +1,29 @@
 <template>
   <table class="game-stats">
-    <caption>Статистика игры</caption>
-    <thead>
+    <caption class="game-stats__caption">Статистика игры</caption>
+    <thead class="game-stats__head">
       <tr>
-        <th scope="col">Нация</th>
-        <th v-for="(label, type) in resourceNames" :key="type" scope="col">{{ label }}</th>
-        <th scope="col">Всего ресурсов</th>
-        <th scope="col">Уничтожено персонажей</th>
-        <th scope="col">Уничтожено зданий</th>
+        <th class="game-stats__cell" scope="col">Нация</th>
+        <th class="game-stats__cell" v-for="(label, type) in resourceNames" :key="type" scope="col">
+          {{ label }}
+        </th>
+        <th class="game-stats__cell" scope="col">Всего ресурсов</th>
+        <th class="game-stats__cell" scope="col">Уничтожено персонажей</th>
+        <th class="game-stats__cell" scope="col">Уничтожено зданий</th>
       </tr>
     </thead>
     <tbody>
       <tr v-for="(row, group) in stats" :key="group">
-        <th scope="row">
+        <th class="game-stats__cell game-stats__cell--nation" scope="row">
           <span class="game-stats__swatch" :style="{ background: groupColor(Number(group)) }" />
           {{ groupName(Number(group)) }}
         </th>
-        <td v-for="(_, type) in resourceNames" :key="type">{{ row.gathered[type] }}</td>
-        <td>{{ stockAmount(row.gathered) }}</td>
-        <td>{{ row.units }}</td>
-        <td>{{ row.buildings }}</td>
+        <td class="game-stats__cell" v-for="(_, type) in resourceNames" :key="type">
+          {{ row.gathered[type] }}
+        </td>
+        <td class="game-stats__cell">{{ stockAmount(row.gathered) }}</td>
+        <td class="game-stats__cell">{{ row.units }}</td>
+        <td class="game-stats__cell">{{ row.buildings }}</td>
       </tr>
     </tbody>
   </table>
@@ -27,47 +31,47 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useStore } from 'vuex'
-import { resourceNames, stockAmount } from '@/game/resources'
+
 import { groupColor, groupName } from '@/game/groups'
-import type { Stats } from '@/game/stats'
+import { resourceNames, stockAmount } from '@/game/resources'
+import { useStore } from '@/store/useStore'
 
 const store = useStore()
-const stats = computed(() => store.state.game.stats as Stats)
+const stats = computed(() => store.state.game.stats)
 </script>
 
 <style scoped lang="scss">
-@use '@/assets/styles/variables' as ui;
+@use '@/assets/styles' as ui;
 
 .game-stats {
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
 
-  caption {
+  &__caption {
     margin-bottom: 10px;
     font: bold 18px ui.$title-font;
-    color: ui.$gold;
+    color: ui.$color-gold;
   }
 
-  thead {
+  &__head {
     background: #10172177;
   }
 
-  th,
-  td {
+  &__cell {
     padding: 3px 8px;
     border: ui.$rule;
     text-align: center;
   }
 
-  th[scope="row"] {
+  &__cell--nation {
     text-align: left;
     white-space: nowrap;
   }
 
   &__swatch {
-    @include ui.square(10px);
+    width: 10px;
+    height: 10px;
     display: inline-block;
     border-radius: 50%;
   }

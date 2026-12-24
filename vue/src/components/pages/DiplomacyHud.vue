@@ -1,43 +1,69 @@
 <template>
-  <aside class="frame nations" aria-label="Нации">
-    <button class="plain frame-title" :aria-expanded="expanded" @click="() => expanded = !expanded">
-      <HudIcon name="flag" /> Нации <HudIcon name="down" />
+  <aside class="frame nations" :class="{ 'nations--collapsed': !expanded }" aria-label="Нации">
+    <button
+      class="hud-button hud-button--plain hud-heading nations__toggle"
+      :aria-expanded="expanded"
+      @click="() => (expanded = !expanded)"
+    >
+      <HudIcon class="hud-heading__icon" name="flag" />
+      Нации
+      <HudIcon class="hud-heading__icon nations__chevron" name="down" />
     </button>
-    <template v-if="expanded">
-      <ul>
-        <li v-for="group in groups" :key="group" class="nations__nation" :class="{ 'nations__nation--own': group === game.playerGroup }">
-          <NationCrest :group="group" />
-          <span>{{ groupName(group) }}</span>
-          <small v-if="!living.includes(group)">Выбыла</small>
-          <small v-else-if="group === game.playerGroup" class="nations__you">Вы</small>
-          <small v-else-if="isAllied(game.alliances, game.playerGroup, group)" class="nations__ally">Союз</small>
-          <small v-else class="nations__enemy">Враг</small>
-          <b title="Сила нации">{{ nationStrength(game, group) }}</b>
+    <div v-if="expanded" class="frame frame--mobile-only nations__body">
+      <ul class="nations__list">
+        <li
+          v-for="group in groups"
+          :key="group"
+          class="nations__nation"
+          :class="{ 'nations__nation--own': group === game.playerGroup }"
+        >
+          <NationCrest class="nations__crest" :group="group" />
+          <span class="nations__name">{{ groupName(group) }}</span>
+          <small class="hud-note" v-if="!living.includes(group)">Выбыла</small>
+          <small v-else-if="group === game.playerGroup" class="hud-note nations__you">Вы</small>
+          <small v-else-if="isAllied(game.alliances, game.playerGroup, group)" class="hud-note nations__ally">
+            Союз
+          </small>
+          <small v-else class="hud-note nations__enemy">Враг</small>
+          <b class="nations__strength" title="Сила нации">{{ nationStrength(game, group) }}</b>
         </li>
       </ul>
-      <button class="nations__politics" @click="() => emit('open')"><HudIcon name="politics" />Дипломатия <HudIcon name="arrow" /></button>
-    </template>
+      <button class="hud-button nations__politics" @click="() => emit('open')">
+        <HudIcon name="politics" />
+        Дипломатия
+        <HudIcon class="nations__arrow" name="arrow" />
+      </button>
+    </div>
   </aside>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { useStore } from 'vuex'
-import { aliveGroups, isAllied, nationStrength } from '@/game/diplomacy'
-import { groupName } from '@/game/groups'
-import NationCrest from './NationCrest.vue'
-import HudIcon from './HudIcon.vue'
+import { computed, ref, onUnmounted } from 'vue'
 
-defineProps<{ groups: number[] }>()
+import { isAllied, nationStrength } from '@/game/diplomacy'
+import { groupName } from '@/game/groups'
+import { useStore, useGameGetter } from '@/store/useStore'
+
+import HudIcon from './HudIcon.vue'
+import NationCrest from './NationCrest.vue'
+
 const emit = defineEmits<{ open: [] }>()
 const store = useStore()
+const groups = useGameGetter('groups')
 const game = computed(() => store.state.game)
-const living = computed(() => aliveGroups(game.value))
-const expanded = ref(!window.matchMedia('(max-width: 760px), (max-height: 550px)').matches)
+const living = useGameGetter('living')
+const compact = window.matchMedia('(max-width: 760px), (max-height: 550px)')
+const expanded = ref(!compact.matches)
+const syncLayout = () => {
+  expanded.value = !compact.matches
+}
+
+compact.addEventListener('change', syncLayout)
+onUnmounted(() => compact.removeEventListener('change', syncLayout))
 </script>
 
 <style scoped lang="scss">
-@use '@/assets/styles/variables' as ui;
+@use '@/assets/styles' as ui;
 
 .nations {
   position: absolute;
@@ -49,27 +75,29 @@ const expanded = ref(!window.matchMedia('(max-width: 760px), (max-height: 550px)
   max-height: calc(100% - var(--dock) - 48px);
   padding: 10px 12px 12px;
 
-  &:has([aria-expanded="false"]) {
-    width: 135px;
-    padding-block: 8px;
-  }
-
-  .frame-title {
+  &__toggle {
     width: 100%;
     font: bold 17px ui.$title-font;
     justify-content: flex-start;
-
-    svg:last-child {
-      margin-left: auto;
-      width: 16px;
-    }
-
-    &[aria-expanded="true"] svg:last-child {
-      transform: rotate(180deg);
-    }
   }
 
-  ul {
+  &__chevron {
+    margin-left: auto;
+    width: 16px;
+    transform: rotate(180deg);
+  }
+
+  &--collapsed &__chevron {
+    transform: none;
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  &__list {
     padding: 0;
     overflow: auto;
     margin-top: 6px;
@@ -87,27 +115,27 @@ const expanded = ref(!window.matchMedia('(max-width: 760px), (max-height: 550px)
     & + & {
       border-top: 1px solid #ffffff0f;
     }
+  }
 
-    .crest {
-      width: 19px;
-      height: 23px;
-    }
+  &__crest {
+    width: 19px;
+    height: 23px;
+  }
 
-    span {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
+  &__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
-    b {
-      text-align: right;
-      min-width: 21px;
-    }
+  &__strength {
+    text-align: right;
+    min-width: 21px;
   }
 
   &__nation--own,
   &__you {
-    color: ui.$gold;
+    color: ui.$color-gold;
   }
 
   &__ally {
@@ -120,12 +148,12 @@ const expanded = ref(!window.matchMedia('(max-width: 760px), (max-height: 550px)
 
   &__politics {
     margin-top: 8px;
-    color: ui.$gold;
+    color: ui.$color-gold;
     padding-block: 5px;
+  }
 
-    svg:last-child {
-      width: 14px;
-    }
+  &__arrow {
+    width: 14px;
   }
 
   @media (max-width: 860px) {
@@ -137,12 +165,36 @@ const expanded = ref(!window.matchMedia('(max-width: 760px), (max-height: 550px)
     }
   }
 
-  @include ui.compact {
+  &--collapsed {
+    width: 135px;
+    padding-block: 8px;
+  }
+
+  @media (max-width: ui.$compact-width), (max-height: ui.$compact-height) {
     max-height: calc(100% - 25px);
     z-index: 1;
 
-    &:has([aria-expanded="false"]) {
+    &--collapsed {
       padding: 6px 9px;
+    }
+  }
+
+  @media (max-width: ui.$mobile-width) {
+    width: 135px;
+    padding: 6px 9px;
+
+    &__body {
+      position: absolute;
+      top: 96px;
+      left: 0;
+      width: 194px;
+      padding: 9px;
+      max-height: calc(100dvh - 125px);
+    }
+
+    &__list {
+      border-top: 0;
+      margin-top: 0;
     }
   }
 }

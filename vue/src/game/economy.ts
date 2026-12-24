@@ -1,6 +1,6 @@
 import type { Building, MapObject } from './occupancy'
-import type { UnitRole } from './Unit'
 import { emptyStock, resourceNames, resourceTypes, type ResourceStock, type ResourceType } from './resources'
+import type { UnitRole } from './Unit'
 
 type Cost = Partial<ResourceStock>
 export const unitCosts: Record<UnitRole, Cost> = {
@@ -12,8 +12,11 @@ export const unitCosts: Record<UnitRole, Cost> = {
 export const buildingCost = (size: number, kind?: Building['kind']): Cost =>
   kind === 'warehouse' ? { forest: 4, stone: 2 } : { forest: 3 * size, stone: 2 * size }
 
-export const describeCost = (cost: Cost) => resourceTypes.filter(type => cost[type])
-  .map(type => resourceNames[type] + ' ' + cost[type]).join(', ')
+export const describeCost = (cost: Cost) =>
+  resourceTypes
+    .filter((type) => cost[type])
+    .map((type) => resourceNames[type] + ' ' + cost[type])
+    .join(', ')
 
 export const startingStock = (): ResourceStock => ({ forest: 16, stone: 12, ore: 8, gold: 8 })
 
@@ -27,23 +30,29 @@ export const exchangeQuote = ({ from, to, amount }: Exchange) => {
   if (!Number.isSafeInteger(amount) || amount < 2) {
     return null
   }
-  const fee = Math.ceil(amount * MARKET_FEE_PERCENT / 100)
+  const fee = Math.ceil((amount * MARKET_FEE_PERCENT) / 100)
   return { fee, received: amount - fee }
 }
 
-export const groupStores = (reserve: ResourceStock, objects: MapObject[], group: number) =>
-  [reserve, ...objects.flatMap(object => object.kind === 'warehouse' && object.group === group ? [object.stock] : [])]
+export const groupStores = (reserve: ResourceStock, objects: MapObject[], group: number) => [
+  reserve,
+  ...objects.flatMap((object) =>
+    object.kind === 'warehouse' && object.group === group ? [object.stock] : [],
+  ),
+]
 
 export const totalStock = (stores: ResourceStock[]) => {
   const total = emptyStock()
-  stores.forEach(store => {
-    resourceTypes.forEach(type => { total[type] += store[type] })
+  stores.forEach((store) => {
+    resourceTypes.forEach((type) => {
+      total[type] += store[type]
+    })
   })
   return total
 }
 
 export const canAfford = (stock: ResourceStock, cost: Cost) =>
-  resourceTypes.every(type => stock[type] >= (cost[type] ?? 0))
+  resourceTypes.every((type) => stock[type] >= (cost[type] ?? 0))
 
 export const spend = (stores: ResourceStock[], cost: Cost) => {
   if (!canAfford(totalStock(stores), cost)) {

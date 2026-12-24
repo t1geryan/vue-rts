@@ -1,12 +1,9 @@
-import { shallowReactive } from 'vue'
-import { sandbox } from './sandbox'
-import type { TileMap } from './map'
-import { readDrafts, toScenario, type Draft } from './editor'
-import type { ResourceStock } from './resources'
-import { Unit, type UnitRole } from './Unit'
+import { worldFor, type TileMap } from './map'
 import { snapObject, type Building, type MapObject, type ResourceNode } from './occupancy'
+import { emptyStock, type ResourceStock } from './resources'
+import { sandbox } from './sandbox'
 import type { Terrain } from './terrain'
-import { emptyStock } from './resources'
+import { Unit, type UnitRole } from './Unit'
 
 type UnitSetup = {
   x: number
@@ -20,7 +17,8 @@ type UnitSetup = {
   role?: UnitRole
 }
 
-type ObjectSetup = (Omit<Building, 'id' | 'health' | 'maxHealth' | 'kind'> & { kind?: Building['kind'] })
+type ObjectSetup =
+  | (Omit<Building, 'id' | 'health' | 'maxHealth' | 'kind'> & { kind?: Building['kind'] })
   | Omit<ResourceNode, 'id'>
 
 export type Scenario = {
@@ -43,7 +41,7 @@ const squad = (x: number, y: number, group: number, count: number, extra: Partia
     ...extra,
   }))
 
-const presets: Scenario[] = [
+export const presets: Scenario[] = [
   sandbox,
   {
     name: 'Встречный бой',
@@ -62,9 +60,7 @@ const presets: Scenario[] = [
       ...squad(640, -460, 1, 4, { speed: 150, power: 20, health: 140 }),
       ...squad(-1000, -900, 2, 8, { speed: 120 }),
     ],
-    objects: [
-      { x: 820, y: -620, size: 3, group: 1 },
-    ],
+    objects: [{ x: 820, y: -620, size: 3, group: 1 }],
     aggressiveGroups: [2],
   },
   {
@@ -86,35 +82,42 @@ const presets: Scenario[] = [
     name: 'Мир наций',
     description: 'Пять наций разной силы. Нажмите P, чтобы заключить союзы до начала боёв.',
     units: [
-      ...squad(-880, -700, 1, 4), ...squad(-30, -760, 2, 6), ...squad(820, -700, 3, 3),
-      ...squad(-880, 580, 4, 2), ...squad(820, 580, 5, 5),
+      ...squad(-880, -700, 1, 4),
+      ...squad(-30, -760, 2, 6),
+      ...squad(820, -700, 3, 3),
+      ...squad(-880, 580, 4, 2),
+      ...squad(820, 580, 5, 5),
     ],
     objects: [
-      { x: -1000, y: -800, size: 2, group: 1 }, { x: 0, y: -900, size: 2, group: 2 },
-      { x: 1000, y: -800, size: 2, group: 3 }, { x: -1000, y: 800, size: 2, group: 4 },
+      { x: -1000, y: -800, size: 2, group: 1 },
+      { x: 0, y: -900, size: 2, group: 2 },
+      { x: 1000, y: -800, size: 2, group: 3 },
+      { x: -1000, y: 800, size: 2, group: 4 },
       { x: 1000, y: 800, size: 2, group: 5 },
     ],
     aggressiveGroups: [2, 3, 4, 5],
   },
 ]
 
-export const scenarios = shallowReactive([...presets])
-export const refreshScenarios = (drafts: Draft[]) => {
-  scenarios.splice(presets.length, scenarios.length - presets.length, ...drafts.map(toScenario))
-}
-try { refreshScenarios(readDrafts()) } catch { /* Built-in scenarios remain available without storage. */ }
-
 export const createScenario = (scenario: Scenario) => {
+  const world = worldFor(scenario)
   const units = scenario.units.map((setup, index) => {
-    const unit = new Unit(index + 1, setup.x, setup.y, setup.speed ?? (setup.role === 'worker' ? 120 : 140),
-      setup.terrain, setup.group, setup.role)
+    const unit = new Unit(
+      index + 1,
+      setup.x,
+      setup.y,
+      setup.speed ?? (setup.role === 'worker' ? 120 : 140),
+      setup.terrain,
+      setup.group,
+      setup.role,
+    )
     unit.maxHealth = unit.health = setup.health ?? unit.health
     unit.power = setup.power ?? unit.power
     unit.attackSpeed = setup.attackSpeed ?? unit.attackSpeed
     return unit
   })
   const objects: MapObject[] = scenario.objects.map((setup, index) => {
-    const location = snapObject(setup.x, setup.y, setup.size)
+    const location = snapObject(world, setup.x, setup.y, setup.size)
     if (setup.kind === 'resource') {
       return { ...setup, ...location, id: index + 1 }
     }

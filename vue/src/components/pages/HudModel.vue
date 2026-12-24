@@ -6,8 +6,10 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import catalog from '@/assets/models/catalog.json'
+
 import { modelBounds, type ModelId } from '@/assets/models'
+import catalog from '@/assets/models/catalog.json'
+
 import GameModel from './GameModel.vue'
 
 const props = defineProps<{ model: ModelId; color?: string }>()
@@ -22,3 +24,10 @@ const viewBox = computed(() => {
   return modelBounds(props.model).join(' ')
 })
 </script>
+
+<style scoped lang="scss">
+:where(.hud-model) {
+  display: block;
+  filter: drop-shadow(0 3px 2px #0c0f13a8);
+}
+</style>

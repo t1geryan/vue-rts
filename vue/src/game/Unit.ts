@@ -1,7 +1,7 @@
-import { worldToScreen } from './map'
 import { facingFromStep, type UnitFacing } from './facing'
-import type { Terrain } from './terrain'
+import { worldToScreen } from './map'
 import type { ResourceStock } from './resources'
+import type { Terrain } from './terrain'
 
 export type UnitRole = 'fighter' | 'archer' | 'worker'
 
@@ -18,7 +18,7 @@ export type MoveEvent = {
 
 export type MoveStatus = 'arrived' | 'moving' | 'blocked'
 
-const STEP_ANGLES = [0, 1, -1, 2, -2, 3, -3].map(index => index * Math.PI / 6)
+const STEP_ANGLES = [0, 1, -1, 2, -2, 3, -3].map((index) => (index * Math.PI) / 6)
 
 export type AttackTarget = {
   kind: 'unit' | 'object'
@@ -43,7 +43,15 @@ export class Unit {
   selected = false
   facing: UnitFacing = 'sw'
 
-  constructor(id: number, x: number, y: number, speed: number, terrain: Terrain = 'land', group = 1, role: UnitRole = 'fighter') {
+  constructor(
+    id: number,
+    x: number,
+    y: number,
+    speed: number,
+    terrain: Terrain = 'land',
+    group = 1,
+    role: UnitRole = 'fighter',
+  ) {
     this.id = id
     this.x = x
     this.y = y
@@ -69,7 +77,12 @@ export class Unit {
     this.y = y
   }
 
-  update(delta: number, targetX: number, targetY: number, canMove: (x: number, y: number) => boolean): MoveStatus {
+  update(
+    delta: number,
+    targetX: number,
+    targetY: number,
+    canMove: (x: number, y: number) => boolean,
+  ): MoveStatus {
     const dx = targetX - this.x
     const dy = targetY - this.y
     const distance = Math.hypot(dx, dy)
@@ -84,11 +97,11 @@ export class Unit {
     }
 
     const length = Math.min(step, distance)
-    const moved = STEP_ANGLES.some(angle => {
+    const moved = STEP_ANGLES.some((angle) => {
       const cos = Math.cos(angle)
       const sin = Math.sin(angle)
-      const nextX = this.x + (dx * cos - dy * sin) / distance * length
-      const nextY = this.y + (dx * sin + dy * cos) / distance * length
+      const nextX = this.x + ((dx * cos - dy * sin) / distance) * length
+      const nextY = this.y + ((dx * sin + dy * cos) / distance) * length
       if (canMove(nextX, nextY)) {
         this.moveTo(nextX, nextY)
         return true

@@ -1,7 +1,6 @@
 import { createWebHistory, createRouter } from 'vue-router'
 
-import IndexPage from './../components/pages/IndexPage.vue'
-import ExamplePage from './../components/pages/ExamplePage.vue'
+import IndexPage from '@/components/pages/IndexPage.vue'
 
 export const ROUTES = {
   EXAMPLE: 'EXAMPLE',
@@ -13,12 +12,12 @@ const routes = [
   {
     name: ROUTES.EXAMPLE,
     path: '/example',
-    component: ExamplePage
+    component: () => import('@/components/pages/ExamplePage.vue'),
   },
   {
     name: ROUTES.INDEX,
     path: '/',
-    component: IndexPage
+    component: IndexPage,
   },
 ]
 

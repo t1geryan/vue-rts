@@ -6,7 +6,8 @@
       <text class="queue__number" y="3.5" text-anchor="middle">{{ index + 1 }}</text>
     </g>
   </g>
-  <ellipse class="unit__destination"
+  <ellipse
+    class="move-marker"
     v-if="moveEvent"
     :cx="targetScreen.x"
     :cy="targetScreen.y"
@@ -32,20 +33,27 @@
     </g>
     <ellipse class="unit__shadow" rx="12" ry="4" pointer-events="none" />
     <circle class="unit__hit-area" cy="-10" :r="UNIT_RADIUS" />
-    <GameModel
-      :model="model"
-      :view="unit.facing"
-      :scale="0.86"
-      :color="groupColor(unit.group)"
-    />
-    <g v-if="showHealth" pointer-events="none">
-      <rect class="unit__health-track" x="-14" y="-42" width="28" height="6" rx="2" />
-      <rect x="-13" y="-41" :width="26 * unit.health / unit.maxHealth" height="4" rx="1" :fill="groupColor(unit.group)" />
-      <rect class="unit__health-gloss" x="-13" y="-41" width="26" height="4" rx="1" />
+    <GameModel :model="model" :view="unit.facing" :scale="0.86" :color="groupColor(unit.group)" />
+    <g v-if="showHealth" class="map-health" pointer-events="none">
+      <rect class="map-health__track" x="-14" y="-42" width="28" height="6" rx="2" />
+      <rect
+        x="-13"
+        y="-41"
+        :width="(26 * unit.health) / unit.maxHealth"
+        height="4"
+        rx="1"
+        :fill="groupColor(unit.group)"
+      />
+      <rect class="map-health__gloss" x="-13" y="-41" width="26" height="4" rx="1" />
     </g>
-    <g v-if="gatherElapsed != null" class="unit__gather-progress" pointer-events="none"
-      role="progressbar" aria-label="Добыча одной единицы"
-      :aria-valuenow="Math.round(gatherProgress * 100)">
+    <g
+      v-if="gatherElapsed != null"
+      class="unit__gather-progress"
+      pointer-events="none"
+      role="progressbar"
+      aria-label="Добыча одной единицы"
+      :aria-valuenow="Math.round(gatherProgress * 100)"
+    >
       <rect class="unit__gather-track" x="-12" :y="gatherBarY" width="24" height="4" />
       <rect class="unit__gather-value" x="-12" :y="gatherBarY" :width="24 * gatherProgress" height="4" />
     </g>
@@ -54,21 +62,31 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import GameModel from './GameModel.vue'
-import { roleNames, type Unit, type MoveEvent } from '@/game/Unit'
-import { UNIT_RADIUS } from '@/game/occupancy'
-import { worldToScreen } from '@/game/map'
-import { groupColor } from '@/game/groups'
-import { facingAngle } from '@/game/facing'
-import { GATHER_INTERVAL } from '@/game/resources'
 
-const props = defineProps<{ unit: Unit; health: boolean; moveEvent?: MoveEvent; queue?: MoveEvent[]; gatherElapsed?: number | null }>()
+import { facingAngle } from '@/game/facing'
+import { groupColor } from '@/game/groups'
+import { worldToScreen } from '@/game/map'
+import { UNIT_RADIUS } from '@/game/occupancy'
+import { GATHER_INTERVAL } from '@/game/resources'
+import { roleNames, type Unit, type MoveEvent } from '@/game/Unit'
+
+import GameModel from './GameModel.vue'
+
+const props = defineProps<{
+  unit: Unit
+  health: boolean
+  moveEvent?: MoveEvent
+  queue?: MoveEvent[]
+  gatherElapsed?: number | null
+}>()
 const emit = defineEmits<{ select: [additive: boolean]; target: [queue: boolean] }>()
 
 const unitScreen = computed(() => worldToScreen(props.unit.x, props.unit.y))
 const gatherProgress = computed(() => Math.min(1, (props.gatherElapsed ?? 0) / GATHER_INTERVAL))
-const showHealth = computed(() => props.unit.selected || (props.health && props.unit.health < props.unit.maxHealth))
-const gatherBarY = computed(() => showHealth.value ? -48 : -41)
+const showHealth = computed(
+  () => props.unit.selected || (props.health && props.unit.health < props.unit.maxHealth),
+)
+const gatherBarY = computed(() => (showHealth.value ? -48 : -41))
 const model = computed(() => {
   if (props.unit.terrain === 'water') {
     return 'boat'
@@ -79,17 +97,17 @@ const model = computed(() => {
   return props.unit.role === 'archer' ? 'archer' : 'guard'
 })
 
-const targetScreen = computed(() => worldToScreen(
-  props.moveEvent?.x ?? props.unit.x,
-  props.moveEvent?.y ?? props.unit.y,
-))
-const queuePoints = computed(() => (props.queue ?? []).map(move => worldToScreen(move.x, move.y)))
-const queueLine = computed(() => [targetScreen.value, ...queuePoints.value]
-  .map(point => `${point.x},${point.y}`).join(' '))
+const targetScreen = computed(() =>
+  worldToScreen(props.moveEvent?.x ?? props.unit.x, props.moveEvent?.y ?? props.unit.y),
+)
+const queuePoints = computed(() => (props.queue ?? []).map((move) => worldToScreen(move.x, move.y)))
+const queueLine = computed(() =>
+  [targetScreen.value, ...queuePoints.value].map((point) => `${point.x},${point.y}`).join(' '),
+)
 </script>
 
 <style scoped lang="scss">
-@use '@/assets/styles/variables' as ui;
+@use '@/assets/styles' as ui;
 
 .queue {
   &__line {
@@ -111,14 +129,17 @@ const queueLine = computed(() => [targetScreen.value, ...queuePoints.value]
   }
 }
 
-.unit {
-  @include ui.health-bar;
+.move-marker {
+  fill: none;
+  stroke: ui.$color-selection;
+  stroke-width: 2;
+}
 
+.unit {
   &:focus:not(:focus-visible) {
     outline: none;
   }
 
-  &__destination,
   &__selection {
     fill: none;
     stroke: ui.$color-selection;

@@ -1,5 +1,3 @@
-import { computed, shallowRef } from 'vue'
-
 export const gridSize = 40
 export const tileWidth = 64
 export const tileHeight = 32
@@ -10,16 +8,18 @@ export type TileMap = {
   bridges?: { x: number; y: number }[]
 }
 
-export const activeMap = shallowRef<TileMap>()
-export const world = {
-  get width() { return activeMap.value ? activeMap.value.size * gridSize : 3200 },
-  get height() { return activeMap.value ? activeMap.value.size * gridSize : 2400 },
-}
+export type World = { width: number; height: number; map?: TileMap }
+
+export const worldFor = ({ map }: { map?: TileMap }): World => ({
+  width: map ? map.size * gridSize : 3200,
+  height: map ? map.size * gridSize : 2400,
+  map,
+})
 
 export const worldToScreen = (x: number, y: number) => {
   return {
-    x: ((x - y) / gridSize) * tileWidth / 2,
-    y: ((x + y) / gridSize) * tileHeight / 2,
+    x: (((x - y) / gridSize) * tileWidth) / 2,
+    y: (((x + y) / gridSize) * tileHeight) / 2,
   }
 }
 
@@ -30,14 +30,15 @@ export const screenToWorld = (x: number, y: number) => {
   }
 }
 
-export const projectedWidth = computed(() => ((world.width + world.height) / gridSize) * tileWidth / 2)
-export const projectedHeight = computed(() => ((world.width + world.height) / gridSize) * tileHeight / 2)
-export const mapOutline = computed(() => [
-  worldToScreen(-world.width / 2, -world.height / 2),
-  worldToScreen(world.width / 2, -world.height / 2),
-  worldToScreen(world.width / 2, world.height / 2),
-  worldToScreen(-world.width / 2, world.height / 2),
-].map(point => `${point.x},${point.y}`).join(' '))
+export const mapOutline = (world: World) =>
+  [
+    worldToScreen(-world.width / 2, -world.height / 2),
+    worldToScreen(world.width / 2, -world.height / 2),
+    worldToScreen(world.width / 2, world.height / 2),
+    worldToScreen(-world.width / 2, world.height / 2),
+  ]
+    .map((point) => `${point.x},${point.y}`)
+    .join(' ')
 
 type Point = {
   x: number
@@ -50,14 +51,22 @@ type GridLine = {
   isAxis: boolean
 }
 
-export const gridLines = computed(() => {
+export const gridLines = (world: World) => {
   const vertical = Array.from({ length: Math.ceil(world.width / gridSize) - 1 }, (_, index): GridLine => {
     const x = -world.width / 2 + (index + 1) * gridSize
-    return { start: worldToScreen(x, -world.height / 2), end: worldToScreen(x, world.height / 2), isAxis: x === 0 }
+    return {
+      start: worldToScreen(x, -world.height / 2),
+      end: worldToScreen(x, world.height / 2),
+      isAxis: x === 0,
+    }
   })
   const horizontal = Array.from({ length: Math.ceil(world.height / gridSize) - 1 }, (_, index): GridLine => {
     const y = -world.height / 2 + (index + 1) * gridSize
-    return { start: worldToScreen(-world.width / 2, y), end: worldToScreen(world.width / 2, y), isAxis: y === 0 }
+    return {
+      start: worldToScreen(-world.width / 2, y),
+      end: worldToScreen(world.width / 2, y),
+      isAxis: y === 0,
+    }
   })
   return [...vertical, ...horizontal]
-})
+}

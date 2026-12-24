@@ -1,21 +1,26 @@
-import type { Scenario } from './scenarios'
-import type { ResourceType } from './resources'
 import { gridSize } from './map'
+import type { ResourceType } from './resources'
+import type { Scenario } from './scenarios'
 
 const size = 80
 const riverX = (y: number) => 14 + Math.round(2.5 * Math.sin(y / 4) + Math.cos(y / 2))
-const bridges = [-25, -5, 25].map(y => ({ x: riverX(y) * gridSize, y: y * gridSize }))
+const bridges = [-25, -5, 25].map((y) => ({ x: riverX(y) * gridSize, y: y * gridSize }))
 const water = Array.from({ length: size * size }, (_, index) => {
   // Координаты центра клетки относительно центра карты, в секциях.
-  const x = index % size + 0.5 - size / 2
+  const x = (index % size) + 0.5 - size / 2
   const y = Math.floor(index / size) + 0.5 - size / 2
-  const lake = ((x + 7) / 6) ** 2 + ((y - 7) / 5) ** 2 < 1
-    || (x + 3) ** 2 + (y - 9) ** 2 < 10
+  const lake = ((x + 7) / 6) ** 2 + ((y - 7) / 5) ** 2 < 1 || (x + 3) ** 2 + (y - 9) ** 2 < 10
   return lake || Math.abs(x - riverX(y)) < 2
 })
 
-const deposit = (resource: ResourceType, x: number, y: number, remaining: number) =>
-  ({ kind: 'resource' as const, size: 1, resource, x, y, remaining })
+const deposit = (resource: ResourceType, x: number, y: number, remaining: number) => ({
+  kind: 'resource' as const,
+  size: 1,
+  resource,
+  x,
+  y,
+  remaining,
+})
 
 export const sandbox: Scenario = {
   name: 'Песочница',
