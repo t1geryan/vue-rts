@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="rts-tile-water" viewBox="-32 -16 64 32"><path d="M0 -16 32 0 0 16 -32 0Z" fill="#3d6678" stroke="#69929f" stroke-width=".6"/><path d="M-16 0Q-12 -3 -8 0T0 0M2 5Q6 2 10 5T18 5" stroke="#92b5bf" stroke-width=".9" fill="none"/></symbol>
+</defs>
+</svg>

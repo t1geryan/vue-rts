@@ -1,57 +1,63 @@
-// Размер мира постоянный и не зависит от размера видимой области.
-export const worldWidth = 3200
-export const worldHeight = 2400
+import { computed, shallowRef } from 'vue'
+
 export const gridSize = 40
 export const tileWidth = 64
 export const tileHeight = 32
 
+export type TileMap = {
+  size: number
+  water: boolean[]
+  bridges?: { x: number; y: number }[]
+}
+
+export const activeMap = shallowRef<TileMap>()
+export const world = {
+  get width() { return activeMap.value ? activeMap.value.size * gridSize : 3200 },
+  get height() { return activeMap.value ? activeMap.value.size * gridSize : 2400 },
+}
+
 export const worldToScreen = (x: number, y: number) => {
-    return {
-        x: ((x - y) / gridSize) * tileWidth / 2,
-        y: ((x + y) / gridSize) * tileHeight / 2,
-    }
+  return {
+    x: ((x - y) / gridSize) * tileWidth / 2,
+    y: ((x + y) / gridSize) * tileHeight / 2,
+  }
 }
 
 export const screenToWorld = (x: number, y: number) => {
-    return {
-        x: (x / tileWidth + y / tileHeight) * gridSize,
-        y: (y / tileHeight - x / tileWidth) * gridSize,
-    }
+  return {
+    x: (x / tileWidth + y / tileHeight) * gridSize,
+    y: (y / tileHeight - x / tileWidth) * gridSize,
+  }
 }
 
-export const projectedWidth = ((worldWidth + worldHeight) / gridSize) * tileWidth / 2
-export const projectedHeight = ((worldWidth + worldHeight) / gridSize) * tileHeight / 2
-export const mapOutline = [
-    worldToScreen(-worldWidth / 2, -worldHeight / 2),
-    worldToScreen(worldWidth / 2, -worldHeight / 2),
-    worldToScreen(worldWidth / 2, worldHeight / 2),
-    worldToScreen(-worldWidth / 2, worldHeight / 2),
-].map(point => `${point.x},${point.y}`).join(' ')
+export const projectedWidth = computed(() => ((world.width + world.height) / gridSize) * tileWidth / 2)
+export const projectedHeight = computed(() => ((world.width + world.height) / gridSize) * tileHeight / 2)
+export const mapOutline = computed(() => [
+  worldToScreen(-world.width / 2, -world.height / 2),
+  worldToScreen(world.width / 2, -world.height / 2),
+  worldToScreen(world.width / 2, world.height / 2),
+  worldToScreen(-world.width / 2, world.height / 2),
+].map(point => `${point.x},${point.y}`).join(' '))
 
 type Point = {
-    x: number
-    y: number
+  x: number
+  y: number
 }
 
 type GridLine = {
-    start: Point
-    end: Point
-    isAxis: boolean
+  start: Point
+  end: Point
+  isAxis: boolean
 }
 
-export const gridLines: GridLine[] = []
-
-for (let x = -worldWidth / 2 + gridSize; x < worldWidth / 2; x += gridSize) {
-    gridLines.push({
-        start: worldToScreen(x, -worldHeight / 2),
-        end: worldToScreen(x, worldHeight / 2),
-        isAxis: x === 0,
-    })
-}
-for (let y = -worldHeight / 2 + gridSize; y < worldHeight / 2; y += gridSize) {
-    gridLines.push({
-        start: worldToScreen(-worldWidth / 2, y),
-        end: worldToScreen(worldWidth / 2, y),
-        isAxis: y === 0,
-    })
-}
+export const gridLines = computed(() => {
+  const vertical = Array.from({ length: Math.ceil(world.width / gridSize) - 1 }, (_, index): GridLine => {
+    const x = -world.width / 2 + (index + 1) * gridSize
+    return { start: worldToScreen(x, -world.height / 2), end: worldToScreen(x, world.height / 2), isAxis: x === 0 }
+  })
+  const horizontal = Array.from({ length: Math.ceil(world.height / gridSize) - 1 }, (_, index): GridLine => {
+    const y = -world.height / 2 + (index + 1) * gridSize
+    return { start: worldToScreen(-world.width / 2, y), end: worldToScreen(world.width / 2, y), isAxis: y === 0 }
+  })
+  return [...vertical, ...horizontal]
+})

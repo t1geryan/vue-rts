@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Фигурки для RTS</title>
+<style>@@STYLES@@</style>
+<svg class="atlas" aria-hidden="true" width="0" height="0">@@ATLAS@@</svg>
+<main>
+  <header>
+    <span class="subject">Изометрическая RTS</span>
+    <h1>Фигурки для RTS</h1>
+    <p>Сравни цвета сторон, направления юнитов и виды зданий.</p>
+  </header>
+  <div class="toolbar">
+    <div class="control" aria-label="Цвет стороны" role="group"><span>Сторона</span>@@TEAM_BUTTONS@@</div>
+    <div class="control" aria-label="Направление юнитов" role="group"><span>Ракурс</span>@@DIRECTION_BUTTONS@@</div>
+    <div class="control" aria-label="Вид зданий" role="group"><span>Здания</span>@@BUILDING_BUTTONS@@</div>
+  </div>
+  <section aria-labelledby="compare">
+    <div class="heading"><h2 id="compare">Одна форма, шесть сторон</h2><p>Строитель и казарма в уменьшенном размере</p></div>
+    <div class="sides">@@COMPARE@@</div>
+  </section>
+  <section aria-labelledby="units">
+    <div class="heading"><h2 id="units">Юниты</h2><p>Восемь ракурсов для каждой модели</p></div>
+    <div class="cards">@@UNITS@@</div>
+  </section>
+  <section aria-labelledby="buildings">
+    <div class="heading"><h2 id="buildings">Здания</h2><p>Четыре вида с шагом 90°</p></div>
+    <div class="cards">@@BUILDINGS@@</div>
+  </section>
+  <section aria-labelledby="resources">
+    <div class="heading"><h2 id="resources">Ресурсы</h2><p>У каждого источника своя форма и материал</p></div>
+    <div class="cards">@@RESOURCES@@</div>
+  </section>
+  <section aria-labelledby="map">
+    <div class="heading"><h2 id="map">Карта и видимость</h2></div>
+    <div class="mini-grid">@@TERRAIN@@</div>
+  </section>
+  <section aria-labelledby="interface">
+    <div class="heading"><h2 id="interface">Значки интерфейса</h2></div>
+    <div class="mini-grid">@@ICONS@@</div>
+  </section>
+</main>
+<script>
+  const swatches = document.querySelectorAll('[data-color]')
+  const directions = document.querySelectorAll('[data-dir]')
+  const turns = document.querySelectorAll('[data-turn]')
+  const select = (buttons, active) => buttons.forEach(button => {
+    button.setAttribute('aria-pressed', String(button === active))
+  })
+  swatches.forEach(button => button.addEventListener('click', () => {
+    document.documentElement.style.setProperty('--team', button.dataset.color)
+    select(swatches, button)
+  }))
+  directions.forEach(button => button.addEventListener('click', () => {
+    document.querySelectorAll('[data-facing]').forEach(sprite => {
+      sprite.setAttribute('href', '#rts-' + sprite.dataset.facing + '-' + button.dataset.dir)
+    })
+    select(directions, button)
+  }))
+  turns.forEach(button => button.addEventListener('click', () => {
+    document.querySelectorAll('[data-building]').forEach(sprite => {
+      sprite.setAttribute('href', '#rts-' + sprite.dataset.building + '-' + button.dataset.turn)
+    })
+    select(turns, button)
+  }))
+</script>
+</html>

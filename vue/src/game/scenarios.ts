@@ -1,6 +1,12 @@
-import { Unit } from './Unit'
-import { snapObject, type MapObject } from './occupancy'
+import { shallowReactive } from 'vue'
+import { sandbox } from './sandbox'
+import type { TileMap } from './map'
+import { readDrafts, toScenario, type Draft } from './editor'
+import type { ResourceStock } from './resources'
+import { Unit, type UnitRole } from './Unit'
+import { snapObject, type Building, type MapObject, type ResourceNode } from './occupancy'
 import type { Terrain } from './terrain'
+import { emptyStock } from './resources'
 
 type UnitSetup = {
   x: number
@@ -11,16 +17,17 @@ type UnitSetup = {
   health?: number
   power?: number
   attackSpeed?: number
+  role?: UnitRole
 }
 
-type ObjectSetup = {
-  x: number
-  y: number
-  size: number
-  group: number
-}
+type ObjectSetup = (Omit<Building, 'id' | 'health' | 'maxHealth' | 'kind'> & { kind?: Building['kind'] })
+  | Omit<ResourceNode, 'id'>
 
 export type Scenario = {
+  draftId?: string
+  map?: TileMap
+  player?: number
+  reserves?: Record<number, ResourceStock>
   name: string
   description: string
   units: UnitSetup[]
@@ -36,22 +43,8 @@ const squad = (x: number, y: number, group: number, count: number, extra: Partia
     ...extra,
   }))
 
-export const scenarios: Scenario[] = [
-  {
-    name: 'Песочница',
-    description: 'Две группы стоят на месте и ждут приказов.',
-    units: [
-      { x: 80, y: 80, group: 1, speed: 150 },
-      { x: -240, y: -120, group: 1, speed: 110 },
-      { x: 360, y: -160, group: 2, speed: 190 },
-      { x: -200, y: 280, group: 1, speed: 130, terrain: 'water' },
-    ],
-    objects: [
-      { x: 160, y: 80, size: 2, group: 1 },
-      { x: 480, y: -280, size: 2, group: 2 },
-    ],
-    aggressiveGroups: [],
-  },
+const presets: Scenario[] = [
+  sandbox,
   {
     name: 'Встречный бой',
     description: 'Шесть быстрых бойцов против пяти крепких сходятся в центре и дерутся без участия игрока.',
@@ -89,26 +82,54 @@ export const scenarios: Scenario[] = [
     ],
     aggressiveGroups: [1, 2, 3],
   },
+  {
+    name: 'Мир наций',
+    description: 'Пять наций разной силы. Нажмите P, чтобы заключить союзы до начала боёв.',
+    units: [
+      ...squad(-880, -700, 1, 4), ...squad(-30, -760, 2, 6), ...squad(820, -700, 3, 3),
+      ...squad(-880, 580, 4, 2), ...squad(820, 580, 5, 5),
+    ],
+    objects: [
+      { x: -1000, y: -800, size: 2, group: 1 }, { x: 0, y: -900, size: 2, group: 2 },
+      { x: 1000, y: -800, size: 2, group: 3 }, { x: -1000, y: 800, size: 2, group: 4 },
+      { x: 1000, y: 800, size: 2, group: 5 },
+    ],
+    aggressiveGroups: [2, 3, 4, 5],
+  },
 ]
+
+export const scenarios = shallowReactive([...presets])
+export const refreshScenarios = (drafts: Draft[]) => {
+  scenarios.splice(presets.length, scenarios.length - presets.length, ...drafts.map(toScenario))
+}
+try { refreshScenarios(readDrafts()) } catch { /* Built-in scenarios remain available without storage. */ }
 
 export const createScenario = (scenario: Scenario) => {
   const units = scenario.units.map((setup, index) => {
-    const unit = new Unit(index + 1, setup.x, setup.y, setup.speed ?? 140, setup.terrain, setup.group)
+    const unit = new Unit(index + 1, setup.x, setup.y, setup.speed ?? (setup.role === 'worker' ? 120 : 140),
+      setup.terrain, setup.group, setup.role)
     unit.maxHealth = unit.health = setup.health ?? unit.health
     unit.power = setup.power ?? unit.power
     unit.attackSpeed = setup.attackSpeed ?? unit.attackSpeed
     return unit
   })
   const objects: MapObject[] = scenario.objects.map((setup, index) => {
+    const location = snapObject(setup.x, setup.y, setup.size)
+    if (setup.kind === 'resource') {
+      return { ...setup, ...location, id: index + 1 }
+    }
     const health = 150 * setup.size
-    return {
+    const building = {
       id: index + 1,
-      ...snapObject(setup.x, setup.y, setup.size),
+      ...location,
       size: setup.size,
       group: setup.group,
       maxHealth: health,
       health,
     }
+    return setup.kind === 'warehouse'
+      ? { ...building, kind: 'warehouse', stock: emptyStock() }
+      : { ...building, kind: setup.kind ?? 'building' }
   })
   return { units, objects }
 }

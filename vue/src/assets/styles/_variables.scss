@@ -1,0 +1,60 @@
+$font: 'Trebuchet MS', Arial, sans-serif;
+$title-font: Georgia, 'Times New Roman', serif;
+
+$gold: #f0cd88;
+$ivory: #f7edd1;
+$muted: #bfbba9;
+$rule: 1px solid #a68c5659;
+$frame-border: #d5b374;
+$control-border: #8a7959;
+$color-ally: #adcfa7;
+$color-enemy: #efa99c;
+
+$color-axis: #fff3b7;
+$color-selection: #ffe08a;
+$color-health-track: #1e2426;
+$color-fog-unknown: #1b2530;
+$color-fog-explored: #141e27;
+$fog-opacity: 0.58;
+$color-ghost-valid: #8ddc78;
+$color-ghost-invalid: #e65a50;
+$color-ghost-valid-fill: rgba($color-ghost-valid, 0.35);
+$color-ghost-invalid-fill: rgba($color-ghost-invalid, 0.35);
+
+$panel-wide: 1200px;
+$panel-narrow: 835px;
+$compact-width: 760px;
+$compact-height: 550px;
+
+@mixin row($gap: 0) {
+  display: flex;
+  align-items: center;
+  gap: $gap;
+}
+
+@mixin square($size) {
+  width: $size;
+  height: $size;
+}
+
+@mixin health-bar {
+  &__health-track {
+    fill: $color-health-track;
+  }
+
+  &__health-gloss {
+    fill: url(#hp-gloss);
+  }
+}
+
+@mixin compact {
+  @media (max-width: $compact-width), (max-height: $compact-height) {
+    @content;
+  }
+}
+
+@mixin collapsed-minimap {
+  @media (max-width: 1050px), (max-height: $compact-height) {
+    @content;
+  }
+}
