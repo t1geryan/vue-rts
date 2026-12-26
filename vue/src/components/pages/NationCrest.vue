@@ -1,5 +1,5 @@
 <template>
-  <svg viewBox="0 0 48 56" :style="{ color: groupColor(group) }" aria-hidden="true" class="crest">
+  <svg width="22" height="26" viewBox="0 0 48 56" :style="{ color: groupColor(group) }" aria-hidden="true" class="crest">
     <path d="M1 5 24 1l23 4v19q0 18-23 31Q1 42 1 24Z" fill="#141720" />
     <path d="M3 6 24 2l21 4v18q0 17-21 29Q3 41 3 24Z" fill="currentColor" />
     <path d="M24 2 3 6v18q0 17 21 29Z" fill="#fff" opacity=".22" />
@@ -33,3 +33,10 @@ const marks = [
   'M24 11 35 25 24 39 13 25zm0 7-5 7 5 7 5-7z',
 ]
 </script>
+
+<style scoped lang="scss">
+.crest {
+  flex: none;
+  filter: drop-shadow(0 2px 1px #0e11159c);
+}
+</style>

@@ -1,13 +1,13 @@
 <template>
-  <button class="frame shortcut mini-map-toggle" aria-label="Мини-карта" :aria-expanded="expanded" @click="() => expanded = !expanded">
-    <HudIcon name="map" />
+  <button class="hud-frame hud-button hud-button--shortcut mini-map-toggle" aria-label="Мини-карта" :aria-expanded="expanded" @click="() => expanded = !expanded">
+    <HudIcon class="hud-button__shortcut-icon" name="map" />
   </button>
-  <aside class="frame mini-map" :class="{ 'mini-map--expanded': expanded }">
-    <header>
-      <HudIcon name="map" />
-      <h2>{{ scenarioName }}</h2>
-      <button class="plain" @click="() => emit('reset')" title="Вернуть камеру в центр" aria-label="Вернуть камеру в центр">
-        <HudIcon name="target" />
+  <aside class="hud-frame mini-map" :class="{ 'mini-map--expanded': expanded }">
+    <header class="mini-map__header">
+      <HudIcon class="mini-map__icon" name="map" />
+      <h2 class="hud-title mini-map__title">{{ scenarioName }}</h2>
+      <button class="hud-button hud-button--plain" @click="() => emit('reset')" title="Вернуть камеру в центр" aria-label="Вернуть камеру в центр">
+        <HudIcon class="mini-map__icon" name="target" />
       </button>
     </header>
     <svg class="mini-map__overview" :viewBox="viewBox"
@@ -91,25 +91,28 @@ const drag = (event: PointerEvent) => {
 .mini-map-toggle {
   display: none;
 
-  @include ui.collapsed-minimap {
+  @media #{ui.$collapsed-minimap} {
     display: flex;
     bottom: var(--tray-top);
   }
 }
 
 .mini-map {
-  @include ui.square(var(--dock));
+  width: var(--dock);
+  height: var(--dock);
   display: grid;
   grid-template-rows: auto 1fr;
   gap: 6px;
   padding: 8px 11px 11px;
 
-  header {
-    @include ui.row(7px);
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 7px;
     color: ui.$gold;
   }
 
-  h2 {
+  &__title {
     flex: 1;
     font-size: 16px;
     overflow: hidden;
@@ -117,12 +120,13 @@ const drag = (event: PointerEvent) => {
     text-overflow: ellipsis;
   }
 
-  .hud-icon {
+  &__icon {
     width: 18px;
   }
 
   &__overview {
-    @include ui.square(100%);
+    width: 100%;
+    height: 100%;
     min-height: 0;
     touch-action: none;
     cursor: crosshair;
@@ -175,10 +179,10 @@ const drag = (event: PointerEvent) => {
     vector-effect: non-scaling-stroke;
   }
 
-  @include ui.collapsed-minimap {
+  @media #{ui.$collapsed-minimap} {
     display: none;
-    bottom: calc(var(--tray-top) + 45px);
-    max-height: calc(100% - var(--tray-top) - 48px);
+    bottom: var(--popup-bottom);
+    max-height: calc(100% - var(--popup-bottom) - 3px);
 
     &--expanded {
       display: grid;

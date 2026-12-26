@@ -7,6 +7,7 @@ $muted: #bfbba9;
 $rule: 1px solid #a68c5659;
 $frame-border: #d5b374;
 $control-border: #8a7959;
+$control-background: #29333c;
 $color-ally: #adcfa7;
 $color-enemy: #efa99c;
 
@@ -22,39 +23,11 @@ $color-ghost-valid-fill: rgba($color-ghost-valid, 0.35);
 $color-ghost-invalid-fill: rgba($color-ghost-invalid, 0.35);
 
 $panel-wide: 1200px;
+$minimap-width: 1050px;
 $panel-narrow: 835px;
+$tray-narrow: 720px;
 $compact-width: 760px;
 $compact-height: 550px;
 
-@mixin row($gap: 0) {
-  display: flex;
-  align-items: center;
-  gap: $gap;
-}
-
-@mixin square($size) {
-  width: $size;
-  height: $size;
-}
-
-@mixin health-bar {
-  &__health-track {
-    fill: $color-health-track;
-  }
-
-  &__health-gloss {
-    fill: url(#hp-gloss);
-  }
-}
-
-@mixin compact {
-  @media (max-width: $compact-width), (max-height: $compact-height) {
-    @content;
-  }
-}
-
-@mixin collapsed-minimap {
-  @media (max-width: 1050px), (max-height: $compact-height) {
-    @content;
-  }
-}
+$compact-screen: '(max-width: #{$compact-width}), (max-height: #{$compact-height})';
+$collapsed-minimap: '(max-width: #{$minimap-width}), (max-height: #{$compact-height})';

@@ -1,24 +1,24 @@
 <template>
-  <button class="frame shortcut construction-toggle" aria-label="Строительство" :aria-expanded="expanded" @click="() => expanded = !expanded">
-    <HudIcon name="build" />
+  <button class="hud-frame hud-button hud-button--shortcut construction-toggle" aria-label="Строительство" :aria-expanded="expanded" @click="() => expanded = !expanded">
+    <HudIcon class="hud-button__shortcut-icon" name="build" />
   </button>
-  <section class="frame construction" :class="{ 'construction--expanded': expanded }" aria-label="Строительство">
-    <h2 class="frame-title"><HudIcon name="build" />Строительство</h2>
+  <section class="hud-frame construction" :class="{ 'construction--expanded': expanded }" aria-label="Строительство">
+    <h2 class="hud-frame__title construction__title"><HudIcon class="hud-frame__icon" name="build" />Строительство</h2>
     <div class="construction__plans">
-      <button v-for="plan in plans" :key="plan.label" class="model-btn"
-        :class="{ 'model-btn--active': size === plan.size && kind === plan.kind }"
+      <button v-for="plan in plans" :key="plan.label" class="hud-button hud-button--model"
+        :class="{ 'hud-button--active': size === plan.size && kind === plan.kind }"
         :aria-label="plan.title" :title="plan.title" :disabled="!canAfford(stock, plan.cost)"
         @mouseenter="() => hover = plan" @mouseleave="() => hover = null" @focus="() => hover = plan" @blur="() => hover = null"
         @click="() => choose(plan)">
-        <HudModel :model="plan.kind === 'building' ? 'barracks' : plan.kind" :color="color"
+        <HudModel class="hud-button__model" :model="plan.kind === 'building' ? 'barracks' : plan.kind" :color="color"
           :style="{ scale: plan.kind === 'building' ? 0.62 + plan.size * 0.1 : 1 }" />
         {{ plan.label }}
       </button>
     </div>
-    <div v-if="hover" class="construction__cost frame">
-      <b>{{ buildingNames[hover.kind] }} {{ hover.size }}×{{ hover.size }}</b>
+    <div v-if="hover" class="hud-frame construction__cost">
+      <b class="construction__name">{{ buildingNames[hover.kind] }} {{ hover.size }}×{{ hover.size }}</b>
       <span v-for="(n, resource) in hover.cost" :key="resource" class="construction__cost-item" :class="{ 'construction__cost-item--short': stock[resource] < n }">
-        <HudModel :model="resource" />{{ n }}
+        <HudModel class="construction__resource" :model="resource" />{{ n }}
       </span>
     </div>
   </section>
@@ -64,20 +64,21 @@ const choose = (plan: ReturnType<typeof makePlan>) => {
 .construction-toggle {
   display: none;
 
-  @include ui.compact {
+  @media #{ui.$compact-screen} {
     display: flex;
     bottom: var(--tray-top);
   }
 }
 
 .construction {
-  @include ui.square(var(--build-size));
+  width: var(--build-size);
+  height: var(--build-size);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: 8px;
   padding: 12px;
 
-  .frame-title {
+  &__title {
     font-size: 16px;
   }
 
@@ -89,7 +90,9 @@ const choose = (plan: ReturnType<typeof makePlan>) => {
   }
 
   &__cost {
-    @include ui.row(10px);
+    display: flex;
+    align-items: center;
+    gap: 10px;
     justify-content: center;
     position: absolute;
     bottom: calc(100% + 10px);
@@ -98,18 +101,22 @@ const choose = (plan: ReturnType<typeof makePlan>) => {
     font-size: 12px;
     white-space: nowrap;
     pointer-events: none;
+  }
 
-    b {
-      color: ui.$gold;
-    }
+  &__name {
+    color: ui.$gold;
+    font-weight: bold;
+  }
 
-    svg {
-      @include ui.square(22px);
-    }
+  &__resource {
+    width: 22px;
+    height: 22px;
   }
 
   &__cost-item {
-    @include ui.row(6px);
+    display: flex;
+    align-items: center;
+    gap: 6px;
     justify-content: center;
     color: ui.$muted;
 
@@ -118,10 +125,10 @@ const choose = (plan: ReturnType<typeof makePlan>) => {
     }
   }
 
-  @include ui.compact {
+  @media #{ui.$compact-screen} {
     display: none;
-    bottom: calc(var(--tray-top) + 45px);
-    max-height: calc(100% - var(--tray-top) - 50px);
+    bottom: var(--popup-bottom);
+    max-height: calc(100% - var(--popup-bottom) - 5px);
     overflow: auto;
 
     &--expanded {

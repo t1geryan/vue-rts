@@ -1,14 +1,14 @@
 <template>
   <section class="session-slots" aria-label="Сохранения партии">
     <label class="session-slots__label">Сохранения партии
-      <select class="session-slots__select" v-model.number="slot">
+      <select class="hud-field hud-field--select session-slots__select" v-model.number="slot">
         <option v-for="(label, index) in labels" :key="index" :value="index + 1">
           Слот {{ index + 1 }} · {{ label ?? 'Пусто' }}
         </option>
       </select>
     </label>
-    <button type="button" @click="() => save()">Сохранить партию</button>
-    <button type="button" :disabled="!labels[slot - 1]" @click="() => load()">Загрузить партию</button>
+    <button class="hud-button" type="button" @click="() => save()">Сохранить партию</button>
+    <button class="hud-button" type="button" :disabled="!labels[slot - 1]" @click="() => load()">Загрузить партию</button>
     <span role="status">{{ message }}</span>
   </section>
 </template>
@@ -78,16 +78,19 @@ onUnmounted(() => window.removeEventListener('storage', refresh))
 </script>
 
 <style scoped lang="scss">
-@use '@/assets/styles/variables' as ui;
-
 .session-slots {
-  @include ui.row(0.6rem);
-  flex-wrap: wrap;
   margin: 1rem 0;
 
+  &,
   &__label {
-    @include ui.row(0.5rem);
+    display: flex;
+    align-items: center;
     flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  &__label {
+    gap: 0.5rem;
   }
 
   &__select {

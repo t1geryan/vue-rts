@@ -1,5 +1,6 @@
 <template>
-  <main class="rts" aria-label="Игровое поле">
+  <main class="rts" aria-label="Игровое поле"
+    :class="{ 'rts--trading': activeBuilding === 'market', 'rts--recruiting': activeBuilding === 'building' }">
     <GameMap
       :key="round" ref="gameMap"
       :entities="visibleEntities" :fog="fog" :start-center="startCenter"
@@ -53,14 +54,14 @@
     <div class="rts__shade" />
 
     <DiplomacyHud :groups="groups" @open="() => dialog = 'diplomacy'" />
-    <ResourceStrip class="frame rts__stock" :stock="stock" :aria-label="'Запасы · ' + groupName(playerGroup)" />
+    <ResourceStrip class="hud-frame rts__stock" :stock="stock" :aria-label="'Запасы · ' + groupName(playerGroup)" />
     <div class="rts__controls">
-      <button class="frame shortcut" :disabled="winners !== null" :aria-label="paused ? 'Продолжить' : 'Пауза'"
+      <button class="hud-frame hud-button hud-button--shortcut" :disabled="winners !== null" :aria-label="paused ? 'Продолжить' : 'Пауза'"
         :title="paused ? 'Продолжить (P)' : 'Пауза (P)'" @click="() => setPaused(!paused)">
-        <HudIcon :name="paused ? 'play' : 'pause'" />
+        <HudIcon class="hud-button__shortcut-icon" :name="paused ? 'play' : 'pause'" />
       </button>
-      <button class="frame shortcut" aria-label="Настройки" title="Настройки (Esc)" @click="() => dialog = 'menu'">
-        <HudIcon name="settings" />
+      <button class="hud-frame hud-button hud-button--shortcut" aria-label="Настройки" title="Настройки (Esc)" @click="() => dialog = 'menu'">
+        <HudIcon class="hud-button__shortcut-icon" name="settings" />
       </button>
     </div>
 
@@ -68,6 +69,7 @@
       :build-size="buildSize"
       :build-kind="buildKind"
       :building="selectedObject"
+      :active-building="activeBuilding"
       :units="selection"
       :player-group="playerGroup"
       :stock="stock"
@@ -83,7 +85,7 @@
     <BuildPanel :size="buildSize" :kind="buildKind" :color="groupColor(playerGroup)" :stock="stock"
       @build="(size, kind) => startBuilding(size, kind)" />
 
-    <div v-if="paused && winners === null" class="frame rts__pause">Пауза</div>
+    <div v-if="paused && winners === null" class="hud-frame rts__pause">Пауза</div>
     <GameMenu v-if="dialog === 'menu'" :scenario="scenario" :scenario-index="scenarioIndex" :camera="readCamera" @loaded="(view) => resumeSession(view)" :victory="victory"
       v-model:grid="grid" v-model:health="health" v-model:speed="speed" v-model:axes="axes"
       @scenario="(index, rule) => loadScenario(index, rule)" @close="() => dialog = null" />
@@ -92,8 +94,8 @@
     <GameDialog v-else-if="dialog === 'destroy'" title="Самоуничтожение" @close="() => dialog = null">
       <p>Уничтожить выбранных юнитов ({{ selectedUnits.length }})?</p>
       <div class="rts__dialog-actions">
-        <button @click="() => dialog = null">Отмена</button>
-        <button @click="() => destroySelected()">Уничтожить</button>
+        <button class="hud-button" @click="() => dialog = null">Отмена</button>
+        <button class="hud-button" @click="() => destroySelected()">Уничтожить</button>
       </div>
     </GameDialog>
     <GameDialog v-else-if="winners !== null" class="rts__finished" title="Игра окончена" @close="() => dialog = 'menu'">
@@ -105,8 +107,8 @@
       <p>{{ objective(victory) }}</p>
       <div class="rts__stats-table"><GameStats /></div>
       <div class="rts__dialog-actions">
-        <button @click="() => dialog = 'menu'">Меню</button>
-        <button class="gold" @click="() => loadScenario()">Сыграть ещё раз</button>
+        <button class="hud-button" @click="() => dialog = 'menu'">Меню</button>
+        <button class="hud-button hud-button--primary" @click="() => loadScenario()">Сыграть ещё раз</button>
       </div>
     </GameDialog>
   </main>
@@ -207,6 +209,11 @@ const selection = computed(() => units.value.filter(unit => unit.selected && inS
 const selectedUnits = computed(() => selection.value.filter(unit => unit.group === playerGroup.value))
 const selectedObject = computed(() => objects.value.find((object): object is Building =>
   object.kind !== 'resource' && object.id === store.state.game.selectedObjectId && inSight(sight.value, object)))
+
+const activeBuilding = computed(() => {
+  const building = selectedObject.value
+  return !buildSize.value && building?.group === playerGroup.value ? building.kind : undefined
+})
 
 const nextFrame = (delta: number) => {
   if (dialog.value || winners.value !== null || paused.value) {
@@ -446,13 +453,28 @@ onMounted(() => window.addEventListener('keydown', onKeyDown))
 onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
 </script>
 
-<style lang="scss" src="@/assets/hud.scss"></style>
 <style scoped lang="scss">
 @use '@/assets/styles/variables' as ui;
 
 .rts {
+  --gutter: clamp(10px, 1.25vw, 22px);
+  --dock: clamp(196px, min(27dvh, 18vw), 248px);
+  --build-size: calc(var(--dock) + clamp(14px, 1.6vw, 26px));
+  --edge: calc(var(--dock) + var(--gutter) * 2);
+  --lift: calc(var(--dock) * .64);
   --tray: clamp(143px, 17dvh, 174px);
   --tray-top: calc(var(--tray) + var(--gutter) + 10px);
+  --popup-bottom: calc(var(--tray-top) + 45px);
+
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  font: 14px/1.35 ui.$font;
+  color: ui.$ivory;
+  font-variant-numeric: tabular-nums;
+  background: #202b2a;
+  user-select: none;
 
   &__entity--remembered {
     opacity: .6;
@@ -492,7 +514,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
       font-size: 14px;
     }
 
-    @include ui.compact {
+    @media #{ui.$compact-screen} {
       left: 52%;
       font-size: 13px;
     }
@@ -538,14 +560,18 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
     gap: 12px;
   }
 
-  @include ui.compact {
+  @media #{ui.$compact-screen} {
+    --lift: 80px;
+    --dock: 205px;
+    --gutter: 9px;
     --tray: clamp(130px, 22dvh, 165px);
+    font-size: 13px;
 
-    &:has(.tray--trading) {
+    &--trading {
       --tray: 226px;
     }
 
-    &:has(.tray--recruiting) {
+    &--recruiting {
       --tray: 148px;
     }
   }

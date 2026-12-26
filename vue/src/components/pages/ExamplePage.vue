@@ -1,6 +1,6 @@
 <template>
   Example STORE {{ count }}
-  <RouterLink :to="{ name: $routes.INDEX }" >To Index</RouterLink>
+  <RouterLink class="app-link" :to="{ name: $routes.INDEX }">To Index</RouterLink>
   <input v-model="value" type="number">
   <input v-model="timeout" type="number">
   <button @click="() => inc()">+</button>
@@ -28,7 +28,3 @@ const setValue = () => store.dispatch('setCount', {
   timeout: timeout.value
 })
 </script>
-
-<style scoped lang="scss">
-
-</style>

@@ -1,19 +1,22 @@
 <template>
   <main class="editor">
-    <header><h1>Редактор карты</h1><RouterLink to="/">К игре</RouterLink></header>
+    <header class="editor__header">
+      <h1>Редактор карты</h1>
+      <RouterLink class="app-link editor__link" to="/">К игре</RouterLink>
+    </header>
     <VictorySettings v-model="launchRule" />
     <template v-if="!draft">
       <form class="editor__bar" @submit.prevent="() => create()">
-        <label>Секций на сторону <input v-model.number="size" type="number" min="1" max="80" required></label>
-        <button>Создать карту {{ size }} × {{ size }}</button>
+        <label>Секций на сторону <input class="editor__number" v-model.number="size" type="number" min="1" max="80" required></label>
+        <button class="editor__button">Создать карту {{ size }} × {{ size }}</button>
       </form>
       <section v-if="library.length">
         <h2>Сохранённые карты</h2>
         <div v-for="item in library" :key="item.id" class="editor__bar">
           <strong>{{ item.name }}</strong><span>{{ item.size }} × {{ item.size }}</span>
-          <button @click="() => openDraft(item)">Редактировать</button>
-          <button :disabled="!validRule(launchRule)" @click="() => launch(item)">Запустить</button>
-          <button @click="() => remove(item)">Удалить</button>
+          <button class="editor__button" @click="() => openDraft(item)">Редактировать</button>
+          <button class="editor__button" :disabled="!validRule(launchRule)" @click="() => launch(item)">Запустить</button>
+          <button class="editor__button" @click="() => remove(item)">Удалить</button>
         </div>
       </section>
     </template>
@@ -21,45 +24,45 @@
       <div class="editor__bar">
         <label>Название <input v-model.trim="draft.name" maxlength="80"></label>
         <strong>{{ draft.size }} × {{ draft.size }}</strong>
-        <button @click="() => save(false)">Сохранить</button>
-        <button :disabled="!validRule(launchRule)" @click="() => save(true)">Сохранить и играть</button>
-        <button @click="() => close()">К списку карт</button>
+        <button class="editor__button" @click="() => save(false)">Сохранить</button>
+        <button class="editor__button" :disabled="!validRule(launchRule)" @click="() => save(true)">Сохранить и играть</button>
+        <button class="editor__button" @click="() => close()">К списку карт</button>
       </div>
       <div class="editor__layout">
-        <aside>
-          <fieldset>
+        <aside class="editor__sidebar">
+          <fieldset class="editor__group">
             <legend>Размещение</legend>
-            <label>Инструмент
-              <select v-model="brush">
+            <label class="editor__label editor__label--stacked">Инструмент
+              <select class="editor__select" v-model="brush">
                 <option value="land">Суша</option><option value="water">Вода</option>
                 <option v-for="(label, kind) in pieces" :key="kind" :value="kind">{{ label }}</option>
                 <option value="erase">Убрать объект или персонажа</option>
               </select>
             </label>
-            <label v-if="brush in roleNames || brush === 'boat' || buildingBrush">Владелец
-              <select v-model.number="owner"><option v-for="(_, i) in draft.sides" :key="i" :value="i + 1">{{ groupName(i + 1) }}</option></select>
+            <label class="editor__label editor__label--stacked" v-if="brush in roleNames || brush === 'boat' || buildingBrush">Владелец
+              <select class="editor__select" v-model.number="owner"><option v-for="(_, i) in draft.sides" :key="i" :value="i + 1">{{ groupName(i + 1) }}</option></select>
             </label>
-            <label v-if="buildingBrush">Сторона здания
-              <select v-model.number="span"><option v-for="n in 4" :key="n" :value="n">{{ n }}</option></select>
+            <label class="editor__label editor__label--stacked" v-if="buildingBrush">Сторона здания
+              <select class="editor__select" v-model.number="span"><option v-for="n in 4" :key="n" :value="n">{{ n }}</option></select>
             </label>
-            <label v-if="brush in resourceNames">Количество ресурса <input v-model.number="amount" type="number" min="1"></label>
+            <label class="editor__label" v-if="brush in resourceNames">Количество ресурса <input class="editor__number" v-model.number="amount" type="number" min="1"></label>
             <p v-if="terrainBrush">Протяните от одного угла до другого и отпустите, чтобы залить область. Клик меняет одну клетку.</p>
             <p v-else-if="buildingBrush">Наведите на центр здания и нажмите, чтобы разместить. Красная рамка показывает, где строительство невозможно.</p>
             <p v-else>Нажмите клетку для размещения.</p>
           </fieldset>
-          <fieldset>
+          <fieldset class="editor__group">
             <legend>Нации и начальные запасы</legend>
-            <label>Играть за
-              <select v-model.number="draft.player"><option v-for="(_, i) in draft.sides" :key="i" :value="i + 1">{{ groupName(i + 1) }}</option></select>
+            <label class="editor__label editor__label--stacked">Играть за
+              <select class="editor__select" v-model.number="draft.player"><option v-for="(_, i) in draft.sides" :key="i" :value="i + 1">{{ groupName(i + 1) }}</option></select>
             </label>
-            <details v-for="(side, i) in draft.sides" :key="i" :open="i === 0">
-              <summary :style="{ color: groupColor(i + 1) }">{{ groupName(i + 1) }} · {{ i + 1 === draft.player ? 'свои' : 'враги' }}</summary>
-              <label><input v-model="side.aggressive" type="checkbox"> Автоатака</label>
-              <label v-for="(name, key) in resourceNames" :key="key">{{ name }}
-                <input v-model.number="side.stock[key]" type="number" min="0">
+            <details class="editor__nation" v-for="(side, i) in draft.sides" :key="i" :open="i === 0">
+              <summary class="editor__summary" :style="{ color: groupColor(i + 1) }">{{ groupName(i + 1) }} · {{ i + 1 === draft.player ? 'свои' : 'враги' }}</summary>
+              <label class="editor__label"><input v-model="side.aggressive" type="checkbox"> Автоатака</label>
+              <label class="editor__label" v-for="(name, key) in resourceNames" :key="key">{{ name }}
+                <input class="editor__number" v-model.number="side.stock[key]" type="number" min="0">
               </label>
             </details>
-            <button v-if="draft.sides.length < nationCount"
+            <button class="editor__button" v-if="draft.sides.length < nationCount"
               @click="() => draft.sides.push({ stock: startingStock(), aggressive: true })">Добавить нацию</button>
           </fieldset>
         </aside>
@@ -101,7 +104,7 @@
                 '--width': buildingPreview.visibleSize, '--height': buildingPreview.visibleSize
               }"
             >
-              <span>{{ buildingPreview.valid ? '✓' : '×' }} {{ pieces[buildingPreview.p.kind] }} {{ span }}×{{ span }}</span>
+              <span class="editor__preview-label">{{ buildingPreview.valid ? '✓' : '×' }} {{ pieces[buildingPreview.p.kind] }} {{ span }}×{{ span }}</span>
             </div>
             <div
               v-if="area"
@@ -109,7 +112,7 @@
               :class="{ 'editor__preview--wet': brush === 'water' }"
               :style="{ '--x': area.x, '--y': area.y, '--width': area.width, '--height': area.height }"
             >
-              <span>{{ area.width }}×{{ area.height }}</span>
+              <span class="editor__preview-label">{{ area.width }}×{{ area.height }}</span>
             </div>
           </div>
         </div>
@@ -379,19 +382,21 @@ $cell-size: 2.4rem;
   background: #243421;
   padding: 1.2rem;
 
-  header,
+  &__header,
   &__bar {
-    @include ui.row(1rem);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
     flex-wrap: wrap;
     margin-bottom: 1rem;
   }
 
-  header {
+  &__header {
     justify-content: space-between;
+  }
 
-    a {
-      color: #cde7bc;
-    }
+  &__link {
+    color: #cde7bc;
   }
 
   &__layout {
@@ -404,47 +409,48 @@ $cell-size: 2.4rem;
     }
   }
 
-  aside,
-  fieldset,
+  &__sidebar,
+  &__group,
   &__scroll {
     min-width: 0;
   }
 
-  fieldset {
+  &__group {
     border: 1px solid #72896c;
     margin: 0 0 1rem;
     padding: 0.8rem;
   }
 
-  aside {
-    label {
-      @include ui.row(0.5rem);
-      justify-content: space-between;
-      margin: 0.4rem 0;
+  &__label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin: 0.4rem 0;
 
-      &:has(select) {
-        flex-direction: column;
-        align-items: stretch;
-      }
-    }
-
-    select {
-      width: 100%;
-      min-width: 0;
+    &--stacked {
+      flex-direction: column;
+      align-items: stretch;
     }
   }
 
-  input[type="number"] {
+  &__select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  &__number {
     width: 5rem;
   }
 
-  button,
-  select,
-  summary {
+  &__button,
+  &__cell,
+  &__select,
+  &__summary {
     cursor: pointer;
   }
 
-  details {
+  &__nation {
     margin: 0.6rem 0;
   }
 
@@ -509,15 +515,15 @@ $cell-size: 2.4rem;
       border-color: #ff998f;
       background: #d7443659;
     }
+  }
 
-    span {
-      display: inline-block;
-      vertical-align: top;
-      background: #203326;
-      color: white;
-      padding: 0 0.2rem;
-      font-size: 0.75rem;
-    }
+  &__preview-label {
+    display: inline-block;
+    vertical-align: top;
+    background: #203326;
+    color: white;
+    padding: 0 0.2rem;
+    font-size: 0.75rem;
   }
 }
 </style>

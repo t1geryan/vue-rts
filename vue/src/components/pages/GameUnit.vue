@@ -38,10 +38,10 @@
       :scale="0.86"
       :color="groupColor(unit.group)"
     />
-    <g v-if="showHealth" pointer-events="none">
-      <rect class="unit__health-track" x="-14" y="-42" width="28" height="6" rx="2" />
+    <g class="map-health" v-if="showHealth" pointer-events="none">
+      <rect class="map-health__track" x="-14" y="-42" width="28" height="6" rx="2" />
       <rect x="-13" y="-41" :width="26 * unit.health / unit.maxHealth" height="4" rx="1" :fill="groupColor(unit.group)" />
-      <rect class="unit__health-gloss" x="-13" y="-41" width="26" height="4" rx="1" />
+      <rect class="map-health__gloss" x="-13" y="-41" width="26" height="4" rx="1" />
     </g>
     <g v-if="gatherElapsed != null" class="unit__gather-progress" pointer-events="none"
       role="progressbar" aria-label="Добыча одной единицы"
@@ -112,8 +112,6 @@ const queueLine = computed(() => [targetScreen.value, ...queuePoints.value]
 }
 
 .unit {
-  @include ui.health-bar;
-
   &:focus:not(:focus-visible) {
     outline: none;
   }
@@ -125,7 +123,8 @@ const queueLine = computed(() => [targetScreen.value, ...queuePoints.value]
     stroke-width: 2;
   }
 
-  &__direction {
+  &__direction,
+  &__gather-value {
     fill: ui.$color-selection;
   }
 
@@ -140,10 +139,6 @@ const queueLine = computed(() => [targetScreen.value, ...queuePoints.value]
 
   &__gather-track {
     fill: #303b31;
-  }
-
-  &__gather-value {
-    fill: ui.$color-selection;
   }
 }
 </style>

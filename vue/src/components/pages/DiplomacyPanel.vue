@@ -1,7 +1,7 @@
 <template>
   <GameDialog class="diplomacy-panel" title="Дипломатия" @close="() => emit('close')">
     <label class="diplomacy-panel__label">Играть за
-      <select class="diplomacy-panel__select" :value="player" @change="(event) => emit('player-group', Number((event.target as HTMLSelectElement).value))">
+      <select class="hud-field hud-field--select diplomacy-panel__select" :value="player" @change="(event) => emit('player-group', Number((event.target as HTMLSelectElement).value))">
         <option v-for="group in groups" :key="group" :value="group">{{ groupName(group) }}</option>
       </select>
     </label>
@@ -9,15 +9,15 @@
     <ul class="diplomacy-panel__nations">
       <li class="diplomacy-panel__nation" v-for="group in others" :key="group">
         <NationCrest :group="group" />
-        <div>{{ groupName(group) }} <small>Сила {{ nationStrength(game, group) }}</small></div>
-        <button :disabled="allied(group)" class="hud-button" :class="{ 'hud-button--active': allied(group) }"
+        <div class="diplomacy-panel__name">{{ groupName(group) }} <small class="hud-note diplomacy-panel__strength">Сила {{ nationStrength(game, group) }}</small></div>
+        <button :disabled="allied(group)" class="hud-button diplomacy-panel__action" :class="{ 'hud-button--active': allied(group) }"
           @click="() => proposeAlliance(group)">Союз</button>
-        <button :disabled="!allied(group)" class="hud-button" :class="{ 'hud-button--active': !allied(group) }"
+        <button :disabled="!allied(group)" class="hud-button diplomacy-panel__action" :class="{ 'hud-button--active': !allied(group) }"
           @click="() => declareRivalry(group)">Соперничество</button>
       </li>
     </ul>
-    <p class="diplomacy-panel__text" role="status">{{ game.diplomacyReply }}</p>
-    <h3 class="diplomacy-panel__heading">Альянсы</h3>
+    <p class="diplomacy-panel__text diplomacy-panel__text--status" role="status">{{ game.diplomacyReply }}</p>
+    <h3 class="hud-title diplomacy-panel__heading">Альянсы</h3>
     <p class="diplomacy-panel__text" v-if="!alliances.length">Союзов нет. Все нации враждуют друг с другом.</p>
     <p class="diplomacy-panel__text" v-for="members in alliances" :key="members.join()">{{ members.map(groupName).join(' · ') }}</p>
     <p class="diplomacy-panel__text" v-if="alliances.length && loners.length">Без союзников — {{ loners.map(groupName).join(', ') }}</p>
@@ -56,7 +56,9 @@ const declareRivalry = (group: number) => store.dispatch('game/declareRivalry', 
 .diplomacy-panel {
   &__label,
   &__nation {
-    @include ui.row(10px);
+    display: flex;
+    align-items: center;
+    gap: 10px;
   }
 
   &__select {
@@ -72,19 +74,19 @@ const declareRivalry = (group: number) => store.dispatch('game/declareRivalry', 
     padding: 8px 0;
     border-top: ui.$rule;
     flex-wrap: wrap;
+  }
 
-    div {
-      flex: 1;
-    }
+  &__name {
+    flex: 1;
+  }
 
-    small {
-      display: block;
-    }
+  &__strength {
+    display: block;
+  }
 
-    button.hud-button--active:disabled {
-      opacity: 1;
-      cursor: default;
-    }
+  &__action:disabled {
+    opacity: 1;
+    cursor: default;
   }
 
   &__heading {
@@ -95,7 +97,7 @@ const declareRivalry = (group: number) => store.dispatch('game/declareRivalry', 
     margin-top: 8px;
     color: ui.$muted;
 
-    &[role="status"] {
+    &--status {
       color: ui.$gold;
     }
   }

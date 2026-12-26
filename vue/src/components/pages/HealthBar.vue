@@ -1,7 +1,7 @@
 <template>
   <div class="health" role="progressbar" aria-label="Здоровье" :aria-valuenow="health" :aria-valuemax="max">
-    <div class="health__fill" :class="{ 'health__fill--low': percent <= 50, 'health__fill--critical': percent <= 25 }" :style="{ width: percent + '%' }" />
-    <b>{{ health }} / {{ max }}</b>
+    <div class="health__fill" :class="{ 'health__fill--low': percent > 25 && percent <= 50, 'health__fill--critical': percent <= 25 }" :style="{ width: percent + '%' }" />
+    <b class="health__label">{{ health }} / {{ max }}</b>
   </div>
 </template>
 
@@ -41,7 +41,7 @@ const percent = computed(() => props.health / props.max * 100)
     }
   }
 
-  b {
+  &__label {
     position: absolute;
     inset: 0;
     display: grid;

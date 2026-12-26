@@ -1,9 +1,9 @@
 <template>
-  <dialog ref="dialog" class="frame game-dialog" :aria-label="title" @cancel.prevent="() => emit('close')" @click.self="() => emit('close')">
+  <dialog ref="dialog" class="hud-frame game-dialog" :aria-label="title" @cancel.prevent="() => emit('close')" @click.self="() => emit('close')">
     <article class="game-dialog__content">
       <header class="game-dialog__header">
-        <h2>{{ title }}</h2>
-        <button class="plain" aria-label="Закрыть" @click="() => emit('close')"><HudIcon name="close" /></button>
+        <h2 class="hud-title game-dialog__title">{{ title }}</h2>
+        <button class="hud-button hud-button--plain" aria-label="Закрыть" @click="() => emit('close')"><HudIcon name="close" /></button>
       </header>
       <slot />
     </article>
@@ -25,6 +25,7 @@ onMounted(() => dialog.value?.showModal())
 
 .game-dialog {
   margin: auto;
+  color: ui.$ivory;
   width: min(570px, 94vw);
   max-height: 90dvh;
   overflow: auto;
@@ -46,10 +47,10 @@ onMounted(() => dialog.value?.showModal())
     margin-bottom: 20px;
     border-bottom: ui.$rule;
     padding-bottom: 14px;
+  }
 
-    h2 {
-      font-size: 25px;
-    }
+  &__title {
+    font-size: 25px;
   }
 }
 </style>

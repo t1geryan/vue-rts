@@ -1,14 +1,15 @@
 <template>
   <form class="market" aria-label="Обмен ресурсов" @submit.prevent="() => exchange()">
     <div class="market__trade">
-      <div v-for="{ side, other, title } in sides" :key="side">
+      <div v-for="{ side, other, title } in sides" :key="side"
+        class="market__side" :class="{ 'market__side--to': side === 'to' }">
         <label>
           {{ title }}
           <span class="market__resource">
-            <svg width="24" height="24" viewBox="-24 -36 48 52" aria-hidden="true">
+            <svg class="market__icon" width="24" height="24" viewBox="-24 -36 48 52" aria-hidden="true">
               <GameModel :model="trade[side]" />
             </svg>
-            <select v-model="trade[side]">
+            <select class="hud-field hud-field--select market__select" v-model="trade[side]">
               <option v-for="(label, type) in resourceNames" :key="type" :value="type"
                 :disabled="type === trade[other]">
                 {{ label }}
@@ -16,17 +17,17 @@
             </select>
           </span>
         </label>
-        <input v-if="side === 'from'" v-model.number="trade.amount" type="number" aria-label="Количество для обмена"
+        <input class="hud-field market__amount" v-if="side === 'from'" v-model.number="trade.amount" type="number" aria-label="Количество для обмена"
           min="2" :max="stock[trade.from]" required>
-        <output v-else>{{ quote?.received ?? '—' }}</output>
-        <small>В запасе {{ stock[trade[side]] }}</small>
+        <output class="market__output" v-else>{{ quote?.received ?? '—' }}</output>
+        <small class="hud-note">В запасе {{ stock[trade[side]] }}</small>
       </div>
-      <button class="market__swap" type="button" aria-label="Поменять ресурсы местами" @click="() => swap()">⇄</button>
+      <button class="hud-button market__swap" type="button" aria-label="Поменять ресурсы местами" @click="() => swap()">⇄</button>
     </div>
     <div class="market__result">
-      <p title="Округление вверх">Комиссия {{ MARKET_FEE_PERCENT }}% · {{ quote?.fee ?? '—' }} ед.</p>
-      <button class="gold market__submit" :disabled="!!error">Обменять</button>
-      <p role="status">{{ confirmation || error }}</p>
+      <p class="market__fee" title="Округление вверх">Комиссия {{ MARKET_FEE_PERCENT }}% · {{ quote?.fee ?? '—' }} ед.</p>
+      <button class="hud-button hud-button--primary market__submit" :disabled="!!error">Обменять</button>
+      <p class="market__status" role="status">{{ confirmation || error }}</p>
     </div>
   </form>
 </template>
@@ -79,48 +80,51 @@ const exchange = () => {
 @use '@/assets/styles/variables' as ui;
 
 .market {
-  @include ui.row(8px);
   max-width: 100%;
   font-size: 13px;
 
-  select,
-  input,
-  output {
+  &,
+  &__trade,
+  &__resource {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__select,
+  &__amount,
+  &__output {
     width: 100%;
     min-width: 0;
   }
 
-  select,
-  output {
+  &__select,
+  &__output {
     display: block;
     padding: 4px;
   }
 
-  output {
+  &__output {
     color: ui.$gold;
     font-weight: bold;
     font-size: 16px;
   }
 
   &__resource {
-    @include ui.row(3px);
+    gap: 3px;
     margin: 3px 0;
-
-    svg {
-      flex: none;
-      filter: brightness(1.3);
-    }
   }
 
-  &__trade {
-    @include ui.row(8px);
+  &__icon {
+    flex: none;
+    filter: brightness(1.3);
+  }
 
-    > div {
-      width: clamp(110px, 10vw, 150px);
+  &__side {
+    width: clamp(110px, 10vw, 150px);
 
-      &:nth-child(2) {
-        order: 2;
-      }
+    &--to {
+      order: 2;
     }
   }
 
@@ -148,7 +152,7 @@ const exchange = () => {
       width: 130px;
     }
 
-    &__resource svg {
+    &__icon {
       display: none;
     }
   }
@@ -160,27 +164,28 @@ const exchange = () => {
       width: 110px;
     }
 
-    &__trade > div {
+    &__side {
       width: 95px;
     }
   }
 
-  @include ui.compact {
+  @media #{ui.$compact-screen} {
     flex-wrap: wrap;
     justify-content: center;
 
     &__result {
       width: 100%;
+    }
 
-      p {
-        display: inline-block;
-        margin-right: 7px;
-      }
+    &__fee,
+    &__status {
+      display: inline-block;
+      margin-right: 7px;
+    }
 
-      [role="status"]:not(:empty) {
-        display: block;
-        margin-top: 4px;
-      }
+    &__status:not(:empty) {
+      display: block;
+      margin-top: 4px;
     }
 
     &__submit {
