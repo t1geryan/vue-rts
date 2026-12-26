@@ -1,5 +1,5 @@
 <template>
-  <g v-if="unit.selected && queuePoints.length" class="queue" pointer-events="none">
+  <g v-if="unit.selected && queuePoints.length" class="game-unit__queue" pointer-events="none">
     <polyline :points="queueLine" fill="none" stroke="#ffe08a" stroke-width="1.5" stroke-dasharray="6 4"/>
     <g v-for="(point, index) in queuePoints" :key="index" :transform="`translate(${point.x} ${point.y})`">
       <ellipse rx="9" ry="5" fill="#243421" stroke="#ffe08a" stroke-width="1.5"/>
@@ -18,7 +18,7 @@
       pointer-events="none"
   />
   <g
-      class="unit"
+      class="game-unit"
       :transform="`translate(${unitScreen.x} ${unitScreen.y})`"
       role="button"
       :aria-label="unit.terrain === 'water' ? 'Лодка' : roleNames[unit.role]"
@@ -47,7 +47,7 @@
             :fill="groupColor(unit.group)"/>
       <rect x="-13" y="-41" width="26" height="4" rx="1" fill="url(#hp-gloss)"/>
     </g>
-    <g v-if="gatherElapsed != null" class="gather-progress" pointer-events="none"
+    <g v-if="gatherElapsed != null" class="game-unit__progress" pointer-events="none"
        role="progressbar" aria-label="Добыча одной единицы"
        :aria-valuenow="Math.round(gatherProgress * 100)">
       <rect x="-12" :y="gatherBarY" width="24" height="4" fill="#303b31"/>
@@ -95,7 +95,7 @@ const queueLine = computed(() => [targetScreen.value, ...queuePoints.value]
 </script>
 
 <style scoped lang="scss">
-.unit {
+.game-unit {
   &:focus:not(:focus-visible) {
     outline: none;
   }

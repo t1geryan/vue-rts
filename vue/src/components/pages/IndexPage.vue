@@ -17,7 +17,7 @@
     >
       <g v-for="entity in visibleEntities" :key="`${entity.kind}-${entity.item.id}`"
          :data-cursor="entity.remembered ? undefined : targetCursor(entity.item)"
-         :class="{ remembered: entity.remembered }">
+         class="rts__entity" :class="{ 'rts__entity--remembered': entity.remembered }">
         <GameObject
             v-if="entity.kind === 'object' && entity.item.kind !== 'resource'"
             :object="entity.item" :remembered="entity.remembered"
@@ -52,17 +52,19 @@
           pointer-events="none"
       />
     </GameMap>
-    <div class="shade"/>
+    <div class="rts__shade"/>
 
     <DiplomacyHud :groups="groups" @open="dialog = 'diplomacy'"/>
-    <ResourceStrip class="frame stock" :stock="stock" :aria-label="'Запасы · ' + groupName(playerGroup)"/>
-    <div class="controls">
-      <button class="frame shortcut" :disabled="winners !== null" :aria-label="paused ? 'Продолжить' : 'Пауза'"
+    <ResourceStrip class="rts__stock frame" :stock="stock" :aria-label="'Запасы · ' + groupName(playerGroup)"/>
+    <div class="rts__controls">
+      <button class="hud-control hud-control--shortcut frame" :disabled="winners !== null"
+              :aria-label="paused ? 'Продолжить' : 'Пауза'"
               :title="paused ? 'Продолжить (P)' : 'Пауза (P)'" @click="setPaused(!paused)">
-        <HudIcon :name="paused ? 'play' : 'pause'"/>
+        <HudIcon class="hud-control__icon" :name="paused ? 'play' : 'pause'"/>
       </button>
-      <button class="frame shortcut" aria-label="Настройки" title="Настройки (Esc)" @click="dialog = 'menu'">
-        <HudIcon name="settings"/>
+      <button class="hud-control hud-control--shortcut frame" aria-label="Настройки"
+              title="Настройки (Esc)" @click="dialog = 'menu'">
+        <HudIcon class="hud-control__icon" name="settings"/>
       </button>
     </div>
 
@@ -85,7 +87,7 @@
     <BuildPanel :size="buildSize" :kind="buildKind" :color="groupColor(playerGroup)" :stock="stock"
                 @build="startBuilding"/>
 
-    <div v-if="paused && winners === null" class="frame pause">Пауза</div>
+    <div v-if="paused && winners === null" class="rts__pause frame">Пауза</div>
     <GameMenu v-if="dialog === 'menu'" :scenario="store.state.game.scenario" :scenario-index="scenarioIndex"
               :camera="readCamera" @loaded="resumeSession" :victory="store.state.game.victory"
               v-model:grid="grid" v-model:health="health" v-model:speed="speed" v-model:axes="axes"
@@ -94,12 +96,12 @@
                     @player-group="changePlayer" @close="dialog = null"/>
     <GameDialog v-else-if="dialog === 'destroy'" title="Самоуничтожение" @close="dialog = null">
       <p>Уничтожить выбранных юнитов ({{ selectedUnits.length }})?</p>
-      <div class="dialog-actions">
-        <button @click="dialog = null">Отмена</button>
-        <button @click="destroySelected">Уничтожить</button>
+      <div class="rts__dialog-actions">
+        <button class="hud-control" @click="dialog = null">Отмена</button>
+        <button class="hud-control" @click="destroySelected">Уничтожить</button>
       </div>
     </GameDialog>
-    <GameDialog v-else-if="winners !== null" class="finished" title="Игра окончена" @close="dialog = 'menu'">
+    <GameDialog v-else-if="winners !== null" class="rts__finished" title="Игра окончена" @close="dialog = 'menu'">
       <p v-if="winners.length">
         {{
           winners.length > 1 ? (store.state.game.victory.mode === 'economy' ? 'Победители' : 'Победил союз') : 'Победила нация'
@@ -108,12 +110,12 @@
       </p>
       <p v-else>Ничья.</p>
       <p>{{ objective(store.state.game.victory) }}</p>
-      <div class="stats-table">
+      <div class="rts__stats-table">
         <GameStats/>
       </div>
-      <div class="dialog-actions">
-        <button @click="dialog = 'menu'">Меню</button>
-        <button class="gold" @click="loadScenario()">Сыграть ещё раз</button>
+      <div class="rts__dialog-actions">
+        <button class="hud-control" @click="dialog = 'menu'">Меню</button>
+        <button class="hud-control hud-control--gold" @click="loadScenario()">Сыграть ещё раз</button>
       </div>
     </GameDialog>
   </main>
@@ -468,26 +470,25 @@ const onCommand = (x: number, y: number, queue: boolean) => {
 }
 </script>
 
-<style lang="scss" src="@/assets/hud.scss"></style>
 <style scoped lang="scss">
-.remembered {
-  opacity: .6;
-  filter: grayscale(.85);
-  pointer-events: none;
-}
-
 .rts {
   --tray: clamp(143px, 17dvh, 174px);
   --tray-top: calc(var(--tray) + var(--gutter) + 10px);
 
-  .shade {
+  &__entity--remembered {
+    opacity: .6;
+    filter: grayscale(.85);
+    pointer-events: none;
+  }
+
+  &__shade {
     position: absolute;
     inset: 0;
     pointer-events: none;
     background: radial-gradient(ellipse at 50% 45%, transparent 42%, #142e2329 75%, #11212077);
   }
 
-  .stock {
+  &__stock {
     position: absolute;
     top: var(--gutter);
     left: 50%;
@@ -496,7 +497,7 @@ const onCommand = (x: number, y: number, queue: boolean) => {
     font-size: 16px;
   }
 
-  .controls {
+  &__controls {
     position: absolute;
     top: var(--gutter);
     right: var(--gutter);
@@ -504,7 +505,7 @@ const onCommand = (x: number, y: number, queue: boolean) => {
     gap: 10px;
   }
 
-  .pause {
+  &__pause {
     position: absolute;
     top: 21%;
     left: 50%;
@@ -515,51 +516,52 @@ const onCommand = (x: number, y: number, queue: boolean) => {
     pointer-events: none;
   }
 
-  .finished {
+  &__finished {
     width: min(840px, 94vw);
   }
 
-  .stats-table {
+  &__stats-table {
     margin-top: 16px;
     overflow-x: auto;
   }
 
-  .dialog-actions {
+  &__dialog-actions {
     margin-top: 22px;
     display: flex;
     justify-content: center;
     gap: 12px;
   }
-}
 
-@media (max-width: 950px) {
-  .rts .stock {
-    left: 57%;
-    padding: 5px 6px;
-    font-size: 14px;
+  @media (max-width: 950px) {
+    &__stock {
+      left: 57%;
+      padding: 5px 6px;
+      font-size: 14px;
+    }
   }
-}
 
-@media (max-width: 760px), (max-height: 550px) {
-  .rts {
+  @media (max-width: 760px), (max-height: 550px) {
     --tray: clamp(130px, 22dvh, 165px);
-  }
-  .rts:has(.trading) {
-    --tray: 226px;
-  }
-  .rts:has(.recruiting) {
-    --tray: 148px;
-  }
-  .rts .stock {
-    left: 52%;
-    font-size: 13px;
-  }
-}
 
-@media (max-width: 560px) {
-  .rts .stock {
-    top: 56px;
-    left: 50%;
+    &:has(.game-panel--trading) {
+      --tray: 226px;
+    }
+
+    &:has(.game-panel--recruiting) {
+      --tray: 148px;
+    }
+
+    &__stock {
+      left: 52%;
+      font-size: 13px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    &__stock {
+      top: 56px;
+      left: 50%;
+    }
   }
 }
 </style>

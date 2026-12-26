@@ -1,26 +1,30 @@
 <template>
-  <aside class="frame nations" aria-label="Нации">
-    <button class="plain frame-title" :aria-expanded="expanded" @click="expanded = !expanded">
-      <HudIcon name="flag"/>
+  <aside class="diplomacy-hud frame" :class="{ 'diplomacy-hud--collapsed': !expanded }" aria-label="Нации">
+    <button class="diplomacy-hud__toggle hud-control hud-control--plain frame__title"
+            :aria-expanded="expanded" @click="expanded = !expanded">
+      <HudIcon class="frame__icon" name="flag"/>
       Нации
-      <HudIcon name="down"/>
+      <HudIcon class="diplomacy-hud__chevron frame__icon" name="down"/>
     </button>
     <template v-if="expanded">
-      <ul>
-        <li v-for="group in groups" :key="group" :class="{ own: group === game.playerGroup }">
-          <NationCrest :group="group"/>
-          <span>{{ groupName(group) }}</span>
-          <small v-if="!living.includes(group)">Выбыла</small>
-          <small v-else-if="group === game.playerGroup" class="you">Вы</small>
-          <small v-else-if="isAllied(game.alliances, game.playerGroup, group)" class="ally">Союз</small>
-          <small v-else class="enemy">Враг</small>
-          <b title="Сила нации">{{ nationStrength(game, group) }}</b>
+      <ul class="diplomacy-hud__list">
+        <li v-for="group in groups" :key="group" class="diplomacy-hud__nation"
+            :class="{ 'diplomacy-hud__nation--own': group === game.playerGroup }">
+          <NationCrest class="diplomacy-hud__crest" :group="group"/>
+          <span class="diplomacy-hud__name">{{ groupName(group) }}</span>
+          <small v-if="!living.includes(group)" class="diplomacy-hud__status">Выбыла</small>
+          <small v-else-if="group === game.playerGroup"
+                 class="diplomacy-hud__status diplomacy-hud__status--own">Вы</small>
+          <small v-else-if="isAllied(game.alliances, game.playerGroup, group)"
+                 class="diplomacy-hud__status diplomacy-hud__status--ally">Союз</small>
+          <small v-else class="diplomacy-hud__status diplomacy-hud__status--enemy">Враг</small>
+          <b class="diplomacy-hud__strength" title="Сила нации">{{ nationStrength(game, group) }}</b>
         </li>
       </ul>
-      <button class="politics" @click="emit('open')">
+      <button class="diplomacy-hud__open hud-control" @click="emit('open')">
         <HudIcon name="politics"/>
         Дипломатия
-        <HudIcon name="arrow"/>
+        <HudIcon class="diplomacy-hud__arrow" name="arrow"/>
       </button>
     </template>
   </aside>
@@ -43,7 +47,7 @@ const expanded = ref(!window.matchMedia('(max-width: 760px), (max-height: 550px)
 </script>
 
 <style scoped lang="scss">
-.nations {
+.diplomacy-hud {
   position: absolute;
   top: var(--gutter);
   left: var(--gutter);
@@ -53,103 +57,102 @@ const expanded = ref(!window.matchMedia('(max-width: 760px), (max-height: 550px)
   flex-direction: column;
   padding: 10px 12px 12px;
 
-  .frame-title {
+  &__toggle {
     width: 100%;
     font: bold 17px var(--title);
     justify-content: flex-start;
-
-    svg:last-child {
-      margin-left: auto;
-      width: 16px;
-    }
-
-    &[aria-expanded="true"] svg:last-child {
-      transform: rotate(180deg);
-    }
   }
 
-  &:has([aria-expanded="false"]) {
-    width: 135px;
-    padding-block: 8px;
+  &__chevron {
+    margin-left: auto;
+    width: 16px;
+    transform: rotate(180deg);
   }
 
-  .politics {
+  &__open {
     margin-top: 8px;
     color: var(--gold);
     padding-block: 5px;
+  }
 
-    svg:last-child {
-      width: 14px;
+  &__arrow {
+    width: 14px;
+  }
+
+  &__list {
+    padding: 0;
+    overflow: auto;
+    margin-top: 6px;
+    border-top: 1px solid var(--rule);
+  }
+
+  &__nation {
+    display: grid;
+    grid-template-columns: 21px minmax(0, 1fr) 44px auto;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 2px;
+    font-size: 13px;
+
+    & + & {
+      border-top: 1px solid #ffffff0f;
     }
   }
-}
 
-ul {
-  padding: 0;
-  overflow: auto;
-  margin-top: 6px;
-  border-top: 1px solid var(--rule);
-}
-
-li {
-  display: grid;
-  grid-template-columns: 21px minmax(0, 1fr) 44px auto;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 2px;
-  font-size: 13px;
-
-  & + li {
-    border-top: 1px solid #ffffff0f;
-  }
-
-  .crest {
+  &__crest {
     width: 19px;
     height: 23px;
   }
 
-  span {
+  &__name {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  b {
+  &__strength {
     text-align: right;
     min-width: 21px;
   }
 
-  &.own, .you {
+  &__nation--own,
+  &__status--own {
     color: var(--gold);
   }
 
-  .ally {
-    color: #adcfa7;
+  &__status--ally {
+    color: var(--ally);
   }
 
-  .enemy {
-    color: #efa99c;
+  &__status--enemy {
+    color: var(--enemy);
   }
-}
 
-@media (max-width: 860px) {
-  .nations {
+  @media (max-width: 860px) {
     width: 194px;
     padding: 9px;
-  }
-  li {
-    gap: 5px;
-  }
-}
 
-@media (max-width: 760px), (max-height: 550px) {
-  .nations {
+    &__nation {
+      gap: 5px;
+    }
+  }
+
+  &--collapsed {
+    width: 135px;
+    padding-block: 8px;
+
+    .diplomacy-hud__chevron {
+      transform: none;
+    }
+  }
+
+  @media (max-width: 760px), (max-height: 550px) {
     max-height: calc(100% - 25px);
     z-index: 1;
-  }
-  .nations:has([aria-expanded="false"]) {
-    padding: 6px 9px;
-    width: 135px;
+
+    &--collapsed {
+      padding: 6px 9px;
+    }
   }
 }
 </style>

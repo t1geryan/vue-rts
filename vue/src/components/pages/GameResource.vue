@@ -1,6 +1,6 @@
 <template>
   <g
-      class="resource"
+      class="game-resource"
       :role="remembered ? 'img' : 'button'"
       :aria-label="resourceNames[node.resource]"
       :tabindex="remembered ? undefined : 0"
@@ -37,7 +37,7 @@ const points = computed(() => objectCorners(props.node).map(point => `${point.x}
 </script>
 
 <style scoped lang="scss">
-.resource {
+.game-resource {
   &:focus:not(:focus-visible) {
     outline: none;
   }

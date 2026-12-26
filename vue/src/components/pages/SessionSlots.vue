@@ -1,14 +1,14 @@
 <template>
-  <section class="slots" aria-label="Сохранения партии">
-    <label>Сохранения партии
-      <select v-model.number="slot">
+  <section class="session-slots" aria-label="Сохранения партии">
+    <label class="session-slots__field">Сохранения партии
+      <select v-model.number="slot" class="session-slots__select hud-field">
         <option v-for="(label, index) in labels" :key="index" :value="index + 1">
           Слот {{ index + 1 }} · {{ label ?? 'Пусто' }}
         </option>
       </select>
     </label>
-    <button type="button" @click="save">Сохранить партию</button>
-    <button type="button" :disabled="!labels[slot - 1]" @click="load">Загрузить партию</button>
+    <button type="button" class="hud-control" @click="save">Сохранить партию</button>
+    <button type="button" class="hud-control" :disabled="!labels[slot - 1]" @click="load">Загрузить партию</button>
     <span role="status">{{ message }}</span>
   </section>
 </template>
@@ -70,23 +70,23 @@ onMounted(() => window.addEventListener('storage', refresh))
 onUnmounted(() => window.removeEventListener('storage', refresh))
 </script>
 
-<style scoped>
-.slots {
+<style scoped lang="scss">
+.session-slots {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: .6rem;
   margin: 1rem 0;
-}
 
-label {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .5rem;
-  align-items: center;
-}
+  &__field {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-items: center;
+  }
 
-select {
-  max-width: 100%;
+  &__select {
+    max-width: 100%;
+  }
 }
 </style>

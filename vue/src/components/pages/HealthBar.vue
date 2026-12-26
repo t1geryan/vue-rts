@@ -1,7 +1,9 @@
 <template>
-  <div class="health" role="progressbar" aria-label="Здоровье" :aria-valuenow="health" :aria-valuemax="max">
-    <div class="fill" :class="{ low: percent <= 50, critical: percent <= 25 }" :style="{ width: percent + '%' }"/>
-    <b>{{ health }} / {{ max }}</b>
+  <div class="health-bar" role="progressbar" aria-label="Здоровье" :aria-valuenow="health" :aria-valuemax="max">
+    <div class="health-bar__fill"
+         :class="{ 'health-bar__fill--low': percent <= 50, 'health-bar__fill--critical': percent <= 25 }"
+         :style="{ width: percent + '%' }"/>
+    <b class="health-bar__label">{{ health }} / {{ max }}</b>
   </div>
 </template>
 
@@ -13,7 +15,7 @@ const percent = computed(() => props.health / props.max * 100)
 </script>
 
 <style scoped lang="scss">
-.health {
+.health-bar {
   position: relative;
   margin-top: 7px;
   width: clamp(110px, 9.5vw, 156px);
@@ -24,22 +26,22 @@ const percent = computed(() => props.health / props.max * 100)
   border-radius: 4px;
   box-shadow: 0 2px 2px #0e1219, inset 0 0 0 1px #050809;
 
-  .fill {
+  &__fill {
     height: 100%;
     border-radius: 1px;
     background: linear-gradient(#ffffff46, transparent 48%, #0003 52%, #0002), #528c42;
     box-shadow: inset 0 1px #f4ffd679, inset 0 -2px #15201066;
 
-    &.low {
+    &--low {
       background-color: #b67724;
     }
 
-    &.critical {
+    &--critical {
       background-color: #ba4236;
     }
   }
 
-  b {
+  &__label {
     position: absolute;
     inset: 0;
     display: grid;

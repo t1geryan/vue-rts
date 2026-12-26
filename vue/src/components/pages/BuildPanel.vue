@@ -1,28 +1,29 @@
 <template>
-  <button class="frame shortcut toggle" aria-label="Строительство" :aria-expanded="expanded"
-          @click="expanded = !expanded">
-    <HudIcon name="build"/>
+  <button class="build-panel__toggle frame hud-control hud-control--shortcut" aria-label="Строительство"
+          :aria-expanded="expanded" @click="expanded = !expanded">
+    <HudIcon class="hud-control__icon" name="build"/>
   </button>
-  <section class="frame construction" :class="{ expanded }" aria-label="Строительство">
-    <h2 class="frame-title">
-      <HudIcon name="build"/>
+  <section class="build-panel frame" :class="{ 'build-panel--expanded': expanded }" aria-label="Строительство">
+    <h2 class="build-panel__title frame__title">
+      <HudIcon class="frame__icon" name="build"/>
       Строительство
     </h2>
-    <div class="plans">
-      <button v-for="plan in plans" :key="plan.label" class="model-btn"
-              :class="{ active: size === plan.size && kind === plan.kind }"
+    <div class="build-panel__plans">
+      <button v-for="plan in plans" :key="plan.label" class="hud-control hud-control--model"
+              :class="{ 'hud-control--active': size === plan.size && kind === plan.kind }"
               :aria-label="plan.title" :title="plan.title" :disabled="!canAfford(stock, plan.cost)"
               @mouseenter="hover = plan" @mouseleave="hover = null" @focus="hover = plan" @blur="hover = null"
               @click="choose(plan)">
-        <HudModel :model="plan.kind === 'building' ? 'barracks' : plan.kind" :color="color"
+        <HudModel class="hud-control__model" :model="plan.kind === 'building' ? 'barracks' : plan.kind" :color="color"
                   :style="{ scale: plan.kind === 'building' ? 0.62 + plan.size * 0.1 : 1 }"/>
         {{ plan.label }}
       </button>
     </div>
-    <div v-if="hover" class="cost frame">
-      <b>{{ buildingNames[hover.kind] }} {{ hover.size }}×{{ hover.size }}</b>
-      <span v-for="(n, resource) in hover.cost" :key="resource" :class="{ short: stock[resource] < n }">
-        <HudModel :model="resource"/>{{ n }}
+    <div v-if="hover" class="build-panel__cost frame">
+      <b class="build-panel__name">{{ buildingNames[hover.kind] }} {{ hover.size }}×{{ hover.size }}</b>
+      <span v-for="(n, resource) in hover.cost" :key="resource" class="build-panel__resource"
+            :class="{ 'build-panel__resource--short': stock[resource] < n }">
+        <HudModel class="build-panel__icon" :model="resource"/>{{ n }}
       </span>
     </div>
   </section>
@@ -55,17 +56,7 @@ const choose = (plan: ReturnType<typeof makePlan>) => {
 </script>
 
 <style scoped lang="scss">
-.construction, .toggle {
-  position: absolute;
-  bottom: var(--gutter);
-  right: var(--gutter);
-}
-
-.toggle {
-  display: none;
-}
-
-.construction {
+.build-panel {
   width: var(--build-size);
   height: var(--build-size);
   padding: 12px;
@@ -73,67 +64,83 @@ const choose = (plan: ReturnType<typeof makePlan>) => {
   grid-template-rows: auto minmax(0, 1fr);
   gap: 8px;
 
-  .frame-title {
+  &,
+  &__toggle {
+    position: absolute;
+    bottom: var(--gutter);
+    right: var(--gutter);
+  }
+
+  &__toggle {
+    display: none;
+  }
+
+  &__title {
     font-size: 16px;
   }
-}
 
-.plans {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: 5px;
-}
+  &__plans {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
 
-.cost, .cost span {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--muted);
-}
+  &__cost,
+  &__resource {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 12px;
+  }
 
-.cost {
-  position: absolute;
-  bottom: calc(100% + 10px);
-  right: 0;
-  white-space: nowrap;
-  pointer-events: none;
-  padding: 9px 13px;
-  gap: 10px;
+  &__cost {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    right: 0;
+    white-space: nowrap;
+    pointer-events: none;
+    padding: 9px 13px;
+    gap: 10px;
+  }
 
-  b {
+  &__name {
     color: var(--gold);
   }
 
-  svg {
+  &__icon {
     width: 22px;
     height: 22px;
   }
 
-  .short {
-    color: #ffa08a;
-  }
-}
+  &__resource {
+    color: var(--muted);
 
-@media (max-width: 760px), (max-height: 550px) {
-  .toggle {
-    display: flex;
-    bottom: var(--tray-top);
+    &--short {
+      color: #ffa08a;
+    }
   }
-  .construction {
+
+  @media (max-width: 760px), (max-height: 550px) {
     display: none;
     bottom: calc(var(--tray-top) + 45px);
     max-height: calc(100% - var(--tray-top) - 50px);
     overflow: auto;
-  }
-  .construction.expanded {
-    display: grid;
-    grid-template-rows: auto minmax(125px, 1fr);
-  }
-  .cost {
-    display: none;
+
+    &--expanded {
+      display: grid;
+      grid-template-rows: auto minmax(125px, 1fr);
+    }
+
+    &__toggle {
+      display: flex;
+      bottom: var(--tray-top);
+    }
+
+    &__cost {
+      display: none;
+    }
   }
 }
 </style>

@@ -1,5 +1,5 @@
 <template>
-  <svg viewBox="0 0 48 56" :style="{ color: groupColor(group) }" aria-hidden="true" class="crest">
+  <svg viewBox="0 0 48 56" :style="{ color: groupColor(group) }" aria-hidden="true" class="nation-crest">
     <path d="M1 5 24 1l23 4v19q0 18-23 31Q1 42 1 24Z" fill="#141720"/>
     <path d="M3 6 24 2l21 4v18q0 17-21 29Q3 41 3 24Z" fill="currentColor"/>
     <path d="M24 2 3 6v18q0 17 21 29Z" fill="#fff" opacity=".22"/>

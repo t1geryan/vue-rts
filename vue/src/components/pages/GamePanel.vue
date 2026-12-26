@@ -1,96 +1,111 @@
 <template>
-  <section class="frame tray" aria-label="Панель управления"
-           :class="{ trading: activeBuilding === 'market', recruiting: activeBuilding === 'building' }">
+  <section class="game-panel frame" aria-label="Панель управления"
+           :class="{
+             'game-panel--trading': activeBuilding === 'market',
+             'game-panel--recruiting': activeBuilding === 'building'
+           }">
     <template v-if="buildSize">
-      <div class="identity">
-        <HudModel class="portrait" :model="buildKind === 'building' ? 'barracks' : buildKind" :color="color"/>
-        <div>
-          <h2>{{ buildingNames[buildKind] }} {{ buildSize }}×{{ buildSize }}</h2>
+      <div class="game-panel__identity">
+        <HudModel class="game-panel__portrait" :model="buildKind === 'building' ? 'barracks' : buildKind"
+                  :color="color"/>
+        <div class="game-panel__details">
+          <h2 class="game-panel__title">{{ buildingNames[buildKind] }} {{ buildSize }}×{{ buildSize }}</h2>
           <p>{{ describeCost(buildingCost(buildSize, buildKind)) }}</p>
-          <small>ЛКМ — построить · ПКМ — отменить</small>
+          <small class="game-panel__note">ЛКМ — построить · ПКМ — отменить</small>
         </div>
       </div>
-      <button @click="emit('cancel')">Отмена</button>
+      <button class="hud-control" @click="emit('cancel')">Отмена</button>
     </template>
 
     <template v-else-if="building">
-      <div class="identity">
-        <HudModel class="portrait" :model="building.kind === 'building' ? 'barracks' : building.kind" :color="color"/>
-        <div>
-          <small>{{ groupName(owner) }} · {{ building.size }}×{{ building.size }}</small>
-          <h2>{{ buildingNames[building.kind] }}</h2>
-          <HealthBar :health="building.health" :max="building.maxHealth"/>
+      <div class="game-panel__identity">
+        <HudModel class="game-panel__portrait" :model="building.kind === 'building' ? 'barracks' : building.kind"
+                  :color="color"/>
+        <div class="game-panel__details">
+          <small class="game-panel__note">{{ groupName(owner) }} · {{ building.size }}×{{ building.size }}</small>
+          <h2 class="game-panel__title">{{ buildingNames[building.kind] }}</h2>
+          <HealthBar class="game-panel__health" :health="building.health" :max="building.maxHealth"/>
         </div>
       </div>
-      <div v-if="activeBuilding === 'building'" class="section">
-        <h3>Найм</h3>
-        <div class="row">
-          <button v-for="(label, role) in roleNames" :key="role" class="model-btn recruit"
+      <div v-if="activeBuilding === 'building'" class="game-panel__section">
+        <h3 class="game-panel__heading">Найм</h3>
+        <div class="game-panel__row">
+          <button v-for="(label, role) in roleNames" :key="role"
+                  class="game-panel__recruit hud-control hud-control--model"
                   :disabled="!canAfford(stock, unitCosts[role])" :title="describeCost(unitCosts[role])"
                   @click="emit('spawn', role)">
-            <HudModel :model="models[role]" :color="color"/>
+            <HudModel class="hud-control__model" :model="models[role]" :color="color"/>
             {{ label }}
-            <small>{{ describeCost(unitCosts[role]) }}</small>
+            <small class="game-panel__cost">{{ describeCost(unitCosts[role]) }}</small>
           </button>
         </div>
       </div>
-      <div v-else-if="building.kind === 'warehouse'" class="section">
-        <h3>На складе</h3>
-        <ResourceStrip class="inventory" :stock="building.stock"/>
+      <div v-else-if="building.kind === 'warehouse'" class="game-panel__section">
+        <h3 class="game-panel__heading">На складе</h3>
+        <ResourceStrip class="resource-strip--inventory" :stock="building.stock"/>
       </div>
       <MarketExchange v-else-if="activeBuilding === 'market'" :key="building.id" :stock="stock"
                       @exchange="store.commit('game/exchange', $event)"/>
     </template>
 
     <template v-else-if="units.length">
-      <div v-if="single" class="identity">
-        <HudModel class="portrait" :model="single.cargo ? 'worker-loaded' : models[unitKind(single)]" :color="color"/>
-        <div>
-          <small>{{ groupName(owner) }} · {{ single.terrain === 'water' ? 'Вода' : 'Суша' }}</small>
-          <h2>{{ labels[unitKind(single)] }} <small>#{{ single.id }}</small></h2>
+      <div v-if="single" class="game-panel__identity">
+        <HudModel class="game-panel__portrait" :model="single.cargo ? 'worker-loaded' : models[unitKind(single)]"
+                  :color="color"/>
+        <div class="game-panel__details">
+          <small class="game-panel__note">
+            {{ groupName(owner) }} · {{ single.terrain === 'water' ? 'Вода' : 'Суша' }}
+          </small>
+          <h2 class="game-panel__title">
+            {{ labels[unitKind(single)] }} <small class="game-panel__note">#{{ single.id }}</small>
+          </h2>
           <HealthBar :health="single.health" :max="single.maxHealth"/>
         </div>
       </div>
-      <div v-if="single" class="section stats">
-        <dl>
+      <div v-if="single" class="game-panel__section game-panel__section--stats">
+        <dl class="game-panel__stats">
           <dt>Сила</dt>
-          <dd>{{ single.power }}</dd>
+          <dd class="game-panel__value">{{ single.power }}</dd>
           <dt>Скорость</dt>
-          <dd>{{ single.speed }}</dd>
+          <dd class="game-panel__value">{{ single.speed }}</dd>
           <dt>Скорость атаки</dt>
-          <dd>{{ single.attackSpeed }}</dd>
+          <dd class="game-panel__value">{{ single.attackSpeed }}</dd>
           <template v-if="single.role === 'worker'">
             <dt>Груз</dt>
-            <dd>{{ single.cargo ? stockAmount(single.cargo) : 0 }}/{{ WORKER_CAPACITY }}</dd>
+            <dd class="game-panel__value">{{ single.cargo ? stockAmount(single.cargo) : 0 }}/{{ WORKER_CAPACITY }}</dd>
           </template>
           <template v-else>
             <dt>Дальность</dt>
-            <dd>{{ single.attackRange }}</dd>
+            <dd class="game-panel__value">{{ single.attackRange }}</dd>
           </template>
         </dl>
-        <ResourceStrip v-if="single.cargo" class="cargo" :stock="single.cargo"/>
+        <ResourceStrip v-if="single.cargo" class="game-panel__cargo" :stock="single.cargo"/>
       </div>
-      <div v-else class="section">
-        <h3>Выбрано юнитов · {{ units.length }}</h3>
-        <div class="row">
-          <button v-for="item in troops" :key="item.kind" class="model-btn card"
+      <div v-else class="game-panel__section">
+        <h3 class="game-panel__heading">Выбрано юнитов · {{ units.length }}</h3>
+        <div class="game-panel__row">
+          <button v-for="item in troops" :key="item.kind"
+                  class="game-panel__card hud-control hud-control--model"
                   :title="labels[item.kind]" @click="emit('select', item.ids)">
-            <HudModel :model="models[item.kind]" :color="color"/>
-            <b>{{ item.ids.length }}</b>
+            <HudModel class="hud-control__model" :model="models[item.kind]" :color="color"/>
+            <b class="game-panel__count">{{ item.ids.length }}</b>
           </button>
         </div>
       </div>
-      <div v-if="!readOnly" class="section orders">
-        <h3>{{ mode ? prompts[mode] : 'Приказы' }}</h3>
-        <div class="row">
-          <button v-for="action in actions" :key="action" :class="{ active: mode === action }"
+      <div v-if="!readOnly" class="game-panel__section game-panel__section--orders">
+        <h3 class="game-panel__heading">{{ mode ? prompts[mode] : 'Приказы' }}</h3>
+        <div class="game-panel__row">
+          <button v-for="action in actions" :key="action" class="game-panel__order hud-control"
+                  :class="{ 'hud-control--active': mode === action }"
                   :title="commands[action]" :aria-label="commands[action]" @click="emit('order', action)">
             <HudIcon :name="action === 'attack' ? 'swords' : action"/>
           </button>
-          <button title="Остановить" aria-label="Остановить" @click="emit('stop')">
+          <button class="game-panel__order hud-control" title="Остановить"
+                  aria-label="Остановить" @click="emit('stop')">
             <HudIcon name="stop"/>
           </button>
-          <button class="danger" title="Самоуничтожение" aria-label="Самоуничтожение" @click="emit('destroy')">
+          <button class="game-panel__order game-panel__order--danger hud-control" title="Самоуничтожение"
+                  aria-label="Самоуничтожение" @click="emit('destroy')">
             <HudIcon name="skull"/>
           </button>
         </div>
@@ -98,49 +113,56 @@
     </template>
 
     <template v-else>
-      <div class="identity overview">
-        <NationCrest :group="playerGroup"/>
-        <div>
-          <small>Ваша нация</small>
-          <h2>{{ groupName(playerGroup) }}</h2>
-          <span><HudIcon name="swords"/> Сила {{ nationStrength(game, playerGroup) }}</span>
+      <div class="game-panel__identity game-panel__identity--overview">
+        <NationCrest class="game-panel__crest" :group="playerGroup"/>
+        <div class="game-panel__details">
+          <small class="game-panel__note">Ваша нация</small>
+          <h2 class="game-panel__title game-panel__title--overview">{{ groupName(playerGroup) }}</h2>
+          <span class="game-panel__strength">
+            <HudIcon class="game-panel__strength-icon" name="swords"/> Сила {{ nationStrength(game, playerGroup) }}
+          </span>
         </div>
       </div>
-      <div class="section">
-        <h3>Войска <span>{{ ownUnits.length }}</span></h3>
-        <div class="row">
-          <button v-for="item in troops" :key="item.kind" class="model-btn card"
+      <div class="game-panel__section">
+        <h3 class="game-panel__heading">Войска <span class="game-panel__total">{{ ownUnits.length }}</span></h3>
+        <div class="game-panel__row">
+          <button v-for="item in troops" :key="item.kind"
+                  class="game-panel__card hud-control hud-control--model"
                   :title="'Выбрать · ' + labels[item.kind]"
                   :aria-label="'Выбрать · ' + labels[item.kind]" @click="emit('select', item.ids)">
-            <HudModel :model="models[item.kind]" :color="color"/>
-            <b>{{ item.ids.length }}</b>
+            <HudModel class="hud-control__model" :model="models[item.kind]" :color="color"/>
+            <b class="game-panel__count">{{ item.ids.length }}</b>
           </button>
           <small v-if="!troops.length">Нет юнитов</small>
         </div>
       </div>
-      <div class="section">
-        <h3>Здания <span>{{ ownBuildings.length }}</span></h3>
-        <div class="row">
-          <button v-for="item in buildings" :key="item.kind" class="model-btn card"
+      <div class="game-panel__section">
+        <h3 class="game-panel__heading">Здания <span class="game-panel__total">{{ ownBuildings.length }}</span></h3>
+        <div class="game-panel__row">
+          <button v-for="item in buildings" :key="item.kind"
+                  class="game-panel__card hud-control hud-control--model"
                   :title="buildingNames[item.kind]" :aria-label="'Выбрать · ' + buildingNames[item.kind]"
                   @click="emit('building', item.ids[0])">
-            <HudModel :model="item.kind === 'building' ? 'barracks' : item.kind" :color="color"/>
-            <b>{{ item.ids.length }}</b>
+            <HudModel class="hud-control__model"
+                      :model="item.kind === 'building' ? 'barracks' : item.kind" :color="color"/>
+            <b class="game-panel__count">{{ item.ids.length }}</b>
           </button>
           <small v-if="!buildings.length">Нет зданий</small>
         </div>
       </div>
     </template>
-    <div v-if="readOnly" class="section inspection">
-      <NationCrest :group="owner"/>
+    <div v-if="readOnly" class="game-panel__section game-panel__section--inspection">
+      <NationCrest class="game-panel__owner-crest" :group="owner"/>
       <div>
-        <h3 :class="allied ? 'ally' : 'enemy'">{{ allied ? 'Союзник' : 'Враг' }}</h3>
+        <h3 class="game-panel__heading" :class="allied ? 'game-panel__heading--ally' : 'game-panel__heading--enemy'">
+          {{ allied ? 'Союзник' : 'Враг' }}
+        </h3>
         <small>Только просмотр</small>
       </div>
     </div>
-    <button v-if="!buildSize && (units.length || building)" class="plain dismiss" aria-label="Снять выделение"
-            @click="emit('select', [])">
-      <HudIcon name="close"/>
+    <button v-if="!buildSize && (units.length || building)" class="game-panel__dismiss hud-control hud-control--plain"
+            aria-label="Снять выделение" @click="emit('select', [])">
+      <HudIcon class="game-panel__dismiss-icon" name="close"/>
     </button>
   </section>
 </template>
@@ -216,7 +238,7 @@ const actions = computed(() => {
 </script>
 
 <style scoped lang="scss">
-.tray {
+.game-panel {
   container-type: inline-size;
   position: absolute;
   bottom: var(--gutter);
@@ -229,28 +251,33 @@ const actions = computed(() => {
   padding: 14px 21px;
   gap: 14px;
 
-  .dismiss {
+  &__dismiss {
     position: absolute;
     top: 6px;
     right: 6px;
   }
 
-  .dismiss svg {
+  &__dismiss-icon {
     width: 16px;
     height: 16px;
   }
-}
 
-.identity {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-
-  h2 {
-    font-size: clamp(18px, 1.55vw, 25px);
+  &__identity {
+    display: flex;
+    align-items: center;
+    gap: 14px;
   }
 
-  span {
+  &__title {
+    font-size: clamp(18px, 1.55vw, 25px);
+
+    &--overview {
+      margin: 2px 0 5px;
+      font-size: 26px;
+    }
+  }
+
+  &__strength {
     white-space: nowrap;
     display: flex;
     align-items: center;
@@ -258,63 +285,72 @@ const actions = computed(() => {
     font-size: 13px;
   }
 
-  span svg {
+  &__strength-icon {
     color: var(--gold);
     width: 17px;
   }
 
-  .crest {
+  &__crest {
     height: 84px;
     width: 72px;
   }
 
-  .portrait {
+  &__portrait {
     height: 92px;
     width: 92px;
   }
 
-  small {
+  &__note {
     white-space: nowrap;
   }
-}
 
-.overview h2 {
-  margin: 2px 0 5px;
-  font-size: 26px;
-}
+  &__section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 
-.section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+    &:not(:first-child) {
+      border-left: 1px solid var(--rule);
+      padding-left: clamp(12px, 2vw, 40px);
+    }
 
-  h3 {
-    font-size: 16px;
+    &--inspection {
+      flex-direction: row;
+      align-items: center;
+      white-space: nowrap;
+    }
   }
 
-  h3 span {
+  &__heading {
+    font-size: 16px;
+
+    &--ally {
+      color: var(--ally);
+    }
+
+    &--enemy {
+      color: var(--enemy);
+    }
+  }
+
+  &__total {
     font: bold 13px 'Trebuchet MS', sans-serif;
     color: var(--muted);
     margin-left: 4px;
   }
 
-  .row {
+  &__row {
     display: flex;
     gap: 6px;
     align-items: center;
   }
-}
 
-.section:not(:first-child) {
-  border-left: 1px solid var(--rule);
-  padding-left: clamp(12px, 2vw, 40px);
-}
+  &__card {
+    width: clamp(46px, 4.5vw, 72px);
+    aspect-ratio: 1;
+  }
 
-.tray .card {
-  width: clamp(46px, 4.5vw, 72px);
-  aspect-ratio: 1;
-
-  b {
+  &__count {
     position: absolute;
     bottom: 1px;
     right: 1px;
@@ -322,19 +358,17 @@ const actions = computed(() => {
     padding: 0 5px;
     border-radius: 2px;
   }
-}
 
-.tray .recruit {
-  width: clamp(100px, 9.5vw, 140px);
-  height: 92px;
+  &__recruit {
+    width: clamp(100px, 9.5vw, 140px);
+    height: 92px;
+  }
 
-  small {
+  &__cost {
     font-size: 11px;
   }
-}
 
-.stats {
-  dl {
+  &__stats {
     display: grid;
     grid-template-columns: auto auto;
     column-gap: 16px;
@@ -342,193 +376,187 @@ const actions = computed(() => {
     color: var(--muted);
   }
 
-  dd {
+  &__value {
     color: var(--ivory);
     text-align: right;
   }
 
-  .cargo {
+  &__cargo {
     font-size: 11px;
   }
-}
 
-.tray .inspection {
-  flex-direction: row;
-  align-items: center;
-  white-space: nowrap;
-
-  .crest {
+  &__owner-crest {
     width: 39px;
     height: 46px;
   }
 
-  .ally {
-    color: #adcfa7;
-  }
-
-  .enemy {
-    color: #efa99c;
-  }
-}
-
-.tray .orders {
-  button {
+  &__order {
     padding: 10px;
     color: var(--gold);
-  }
 
-  .danger {
-    color: #e3927c;
-    border-color: #8d5b50;
-  }
-}
-
-@container (max-width: 720px) {
-  .trading .identity .portrait {
-    display: none;
-  }
-
-  .tray .inventory {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    font-size: 12px;
-
-    :deep(li:nth-child(odd)) {
-      border-left: none;
+    &--danger,
+    &--danger:hover {
+      color: #e3927c;
+      border-color: #8d5b50;
     }
   }
-}
 
-@media (max-width: 1200px) {
-  .tray {
+  @container (max-width: 720px) {
+    &--trading .game-panel__portrait {
+      display: none;
+    }
+  }
+
+  @media (max-width: 1200px) {
     padding: 9px 16px;
     gap: 10px;
-  }
-  .identity {
-    gap: 6px;
-  }
-  .identity .portrait, .identity .crest {
-    width: 54px;
-    height: 65px;
-  }
-  .section:not(:first-child) {
-    padding-left: 12px;
-  }
-  .section .row {
-    gap: 4px;
-  }
-  .tray .orders button {
-    padding: 7px;
-  }
-}
 
-@media (max-width: 1050px), (max-height: 550px) {
-  .tray {
+    &__identity {
+      gap: 6px;
+    }
+
+    &__portrait,
+    &__crest {
+      width: 54px;
+      height: 65px;
+    }
+
+    &__section:not(:first-child) {
+      padding-left: 12px;
+    }
+
+    &__row {
+      gap: 4px;
+    }
+
+    &__order {
+      padding: 7px;
+    }
+  }
+
+  @media (max-width: 1050px), (max-height: 550px) {
     left: var(--gutter);
-  }
-  .identity.overview .crest {
-    display: none;
-  }
-}
 
-@media (min-width: 761px) and (max-width: 835px) {
-  .tray .identity .portrait {
-    display: none;
+    &__crest {
+      display: none;
+    }
   }
-  .tray .card {
-    width: 43px;
-  }
-  .tray .identity h2 {
-    font-size: 15px;
-  }
-}
 
-@media (max-width: 760px), (max-height: 550px) {
-  .tray {
+  @media (min-width: 761px) and (max-width: 835px) {
+    &__portrait {
+      display: none;
+    }
+
+    &__card {
+      width: 43px;
+    }
+
+    &__title {
+      font-size: 15px;
+    }
+  }
+
+  @media (max-width: 760px), (max-height: 550px) {
     right: var(--gutter);
     padding: 12px;
     flex-wrap: wrap;
     align-content: safe center;
     overflow: auto;
     gap: 10px;
-  }
-  .tray.trading, .tray.recruiting {
-    height: auto;
-    max-height: calc(100dvh - 106px);
-    align-content: flex-start;
 
-    .identity {
-      gap: 6px;
-      justify-content: center;
+    &--trading,
+    &--recruiting {
+      height: auto;
+      max-height: calc(100dvh - 106px);
+      align-content: flex-start;
+
+      .game-panel__identity {
+        gap: 6px;
+        justify-content: center;
+      }
+
+      .game-panel__details {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+
+      .game-panel__title {
+        order: -1;
+      }
+
+      .game-panel__portrait,
+      .game-panel__note,
+      .game-panel__heading {
+        display: none;
+      }
+
+      .game-panel__health {
+        margin: 0;
+        width: 96px;
+      }
     }
 
-    .identity > div {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-
-    .identity h2 {
-      order: -1;
-    }
-
-    .portrait, .identity small, h3 {
+    &__identity--overview {
       display: none;
     }
 
-    .health {
-      margin: 0;
-      width: 96px;
+    &__section {
+      gap: 4px;
+
+      &:not(:first-child) {
+        padding-left: 0;
+        border: 0;
+      }
+
+      &--orders {
+        align-items: center;
+        flex-direction: row;
+      }
+
+      &--stats {
+        gap: 3px;
+      }
+    }
+
+    &__card {
+      width: clamp(35px, 9.7vw, 52px);
+    }
+
+    &__recruit {
+      width: min(28vw, 108px);
+      height: 76px;
+    }
+
+    &__cargo {
+      font-size: 9px;
+    }
+
+    &__stats {
+      font-size: 12px;
+    }
+
+    &__portrait {
+      width: 48px;
+      height: 50px;
+      flex: none;
+    }
+
+    &__title {
+      font-size: 16px;
     }
   }
-  .overview {
-    display: none;
-  }
-  .section {
-    gap: 4px;
-  }
-  .section:not(:first-child) {
-    padding-left: 0;
-    border: 0;
-  }
-  .tray .card {
-    width: clamp(35px, 9.7vw, 52px);
-  }
-  .tray .recruit {
-    width: min(28vw, 108px);
-    height: 76px;
-  }
-  .tray .orders {
-    align-items: center;
-    flex-direction: row;
-  }
-  .stats {
-    gap: 3px;
-  }
-  .stats .cargo {
-    font-size: 9px;
-  }
-  .stats dl {
-    font-size: 12px;
-  }
-  .identity .portrait {
-    width: 48px;
-    height: 50px;
-    flex: none;
-  }
-  .identity h2 {
-    font-size: 16px;
-  }
-}
 
-@media (max-width: 370px), (max-height: 680px) and (max-width: 760px) {
-  .identity .portrait {
-    display: none;
-  }
-  .tray .orders h3 {
-    font-size: 13px;
+  @media (max-width: 370px), (max-height: 680px) and (max-width: 760px) {
+    &__portrait {
+      display: none;
+    }
+
+    &__section--orders .game-panel__heading {
+      font-size: 13px;
+    }
   }
 }
 </style>

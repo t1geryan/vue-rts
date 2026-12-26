@@ -1,14 +1,15 @@
 <template>
-  <form class="market" aria-label="Обмен ресурсов" @submit.prevent="exchange">
-    <div class="trade">
-      <div v-for="{ side, other, title } in sides" :key="side">
+  <form class="market-exchange" aria-label="Обмен ресурсов" @submit.prevent="exchange">
+    <div class="market-exchange__trade">
+      <div v-for="{ side, other, title } in sides" :key="side" class="market-exchange__side"
+           :class="{ 'market-exchange__side--receive': side === 'to' }">
         <label>
           {{ title }}
-          <span class="resource">
-            <svg width="24" height="24" viewBox="-24 -36 48 52" aria-hidden="true">
+          <span class="market-exchange__resource">
+            <svg class="market-exchange__icon" width="24" height="24" viewBox="-24 -36 48 52" aria-hidden="true">
               <GameModel :model="trade[side]"/>
             </svg>
-            <select v-model="trade[side]">
+            <select v-model="trade[side]" class="market-exchange__select hud-field">
               <option v-for="(label, type) in resourceNames" :key="type" :value="type"
                       :disabled="type === trade[other]">
                 {{ label }}
@@ -16,17 +17,20 @@
             </select>
           </span>
         </label>
-        <input v-if="side === 'from'" v-model.number="trade.amount" type="number" aria-label="Количество для обмена"
-               min="2" :max="stock[trade.from]" required>
-        <output v-else>{{ quote?.received ?? '—' }}</output>
+        <input v-if="side === 'from'" v-model.number="trade.amount" class="market-exchange__amount hud-field"
+               type="number" aria-label="Количество для обмена" min="2" :max="stock[trade.from]" required>
+        <output v-else class="market-exchange__output">{{ quote?.received ?? '—' }}</output>
         <small>В запасе {{ stock[trade[side]] }}</small>
       </div>
-      <button class="swap" type="button" aria-label="Поменять ресурсы местами" @click="swap">⇄</button>
+      <button class="market-exchange__swap hud-control" type="button"
+              aria-label="Поменять ресурсы местами" @click="swap">⇄</button>
     </div>
-    <div class="result">
-      <p title="Округление вверх">Комиссия {{ MARKET_FEE_PERCENT }}% · {{ quote?.fee ?? '—' }} ед.</p>
-      <button class="gold submit" :disabled="!!error">Обменять</button>
-      <p role="status">{{ confirmation || error }}</p>
+    <div class="market-exchange__result">
+      <p class="market-exchange__fee" title="Округление вверх">
+        Комиссия {{ MARKET_FEE_PERCENT }}% · {{ quote?.fee ?? '—' }} ед.
+      </p>
+      <button class="market-exchange__submit hud-control hud-control--gold" :disabled="!!error">Обменять</button>
+      <p class="market-exchange__status" role="status">{{ confirmation || error }}</p>
     </div>
   </form>
 </template>
@@ -68,112 +72,119 @@ const exchange = () => {
 </script>
 
 <style scoped lang="scss">
-.market, .resource, .trade {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.market {
+.market-exchange {
   font-size: 13px;
   max-width: 100%;
-}
 
-.resource {
-  margin: 3px 0;
-  gap: 3px;
-}
+  &,
+  &__resource,
+  &__trade {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
 
-.resource svg {
-  flex: none;
-  filter: brightness(1.3);
-}
+  &__resource {
+    margin: 3px 0;
+    gap: 3px;
+  }
 
-.market select, .market input, output {
-  width: 100%;
-  padding: 4px;
-  min-width: 0;
-  display: block;
-}
+  &__icon {
+    flex: none;
+    filter: brightness(1.3);
+  }
 
-.market input {
-  background: #16212a;
-  cursor: text;
-}
+  &__select,
+  &__amount,
+  &__output {
+    width: 100%;
+    min-width: 0;
+  }
 
-output {
-  color: var(--gold);
-  font-weight: bold;
-  font-size: 16px;
-}
+  &__select,
+  &__output {
+    display: block;
+    padding: 4px;
+  }
 
-.trade > div {
-  width: clamp(110px, 10vw, 150px);
-}
+  &__output {
+    color: var(--gold);
+    font-weight: bold;
+    font-size: 16px;
+  }
 
-.trade .swap {
-  order: 1;
-  padding: 4px;
-  font-size: 18px;
-}
+  &__side {
+    width: clamp(110px, 10vw, 150px);
 
-.trade div:nth-child(2) {
-  order: 2;
-}
+    &--receive {
+      order: 2;
+    }
+  }
 
-.result {
-  width: 162px;
-  text-align: center;
-  font-size: 12px;
-  color: var(--muted);
+  &__swap {
+    order: 1;
+    padding: 4px;
+    font-size: 18px;
+  }
 
-  button {
+  &__result {
+    width: 162px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  &__submit {
     margin: 7px 0;
     width: 100%;
     font-size: 14px;
   }
-}
 
-@media (max-width: 1200px) {
-  .result {
-    width: 130px;
-  }
-  .resource svg {
-    display: none;
-  }
-}
+  @media (max-width: 1200px) {
+    &__result {
+      width: 130px;
+    }
 
-@media (max-width: 835px) {
-  .result {
-    width: 110px;
+    &__icon {
+      display: none;
+    }
   }
-  .market {
+
+  @media (max-width: 835px) {
     font-size: 12px;
-  }
-  .trade > div {
-    width: 95px;
-  }
-}
 
-@media (max-width: 760px), (max-height: 550px) {
-  .market {
+    &__result {
+      width: 110px;
+    }
+
+    &__side {
+      width: 95px;
+    }
+  }
+
+  @media (max-width: 760px), (max-height: 550px) {
     flex-wrap: wrap;
     justify-content: center;
-  }
-  .result {
-    width: 100%;
-  }
-  .result p {
-    display: inline-block;
-    margin-right: 7px;
-  }
-  .result button {
-    margin: 0;
-    max-width: 110px;
-  }
-  .result [role="status"]:not(:empty) {
-    display: block;
-    margin-top: 4px;
+
+    &__result {
+      width: 100%;
+    }
+
+    &__fee,
+    &__status {
+      display: inline-block;
+      margin-right: 7px;
+    }
+
+    &__submit {
+      margin: 0;
+      max-width: 110px;
+    }
+
+    &__status:not(:empty) {
+      display: block;
+      margin-top: 4px;
+    }
   }
 }
 </style>

@@ -1,28 +1,38 @@
 <template>
-  <GameDialog title="Дипломатия" @close="emit('close')">
-    <label>Играть за
-      <select :value="player" @change="emit('player-group', Number(($event.target as HTMLSelectElement).value))">
+  <GameDialog class="diplomacy-panel" title="Дипломатия" @close="emit('close')">
+    <label class="diplomacy-panel__player">Играть за
+      <select class="diplomacy-panel__select hud-field" :value="player"
+              @change="emit('player-group', Number(($event.target as HTMLSelectElement).value))">
         <option v-for="group in groups" :key="group" :value="group">{{ groupName(group) }}</option>
       </select>
     </label>
-    <p v-if="!others.length">Других наций на карте нет.</p>
-    <ul>
-      <li v-for="group in others" :key="group">
+    <p v-if="!others.length" class="diplomacy-panel__text">Других наций на карте нет.</p>
+    <ul class="diplomacy-panel__list">
+      <li v-for="group in others" :key="group" class="diplomacy-panel__nation">
         <NationCrest :group="group"/>
-        <div>{{ groupName(group) }} <small>Сила {{ nationStrength(game, group) }}</small></div>
-        <button :disabled="allied(group)" :class="{ active: allied(group) }"
+        <div class="diplomacy-panel__name">
+          {{ groupName(group) }}
+          <small class="diplomacy-panel__strength">Сила {{ nationStrength(game, group) }}</small>
+        </div>
+        <button class="diplomacy-panel__action hud-control" :disabled="allied(group)"
+                :class="{ 'hud-control--active': allied(group) }"
                 @click="store.commit('game/proposeAlliance', group)">Союз
         </button>
-        <button :disabled="!allied(group)" :class="{ active: !allied(group) }"
+        <button class="diplomacy-panel__action hud-control" :disabled="!allied(group)"
+                :class="{ 'hud-control--active': !allied(group) }"
                 @click="store.commit('game/declareRivalry', group)">Соперничество
         </button>
       </li>
     </ul>
-    <p role="status">{{ game.diplomacyReply }}</p>
-    <h3>Альянсы</h3>
-    <p v-if="!alliances.length">Союзов нет. Все нации враждуют друг с другом.</p>
-    <p v-for="members in alliances" :key="members.join()">{{ members.map(groupName).join(' · ') }}</p>
-    <p v-if="alliances.length && loners.length">Без союзников — {{ loners.map(groupName).join(', ') }}</p>
+    <p class="diplomacy-panel__text diplomacy-panel__text--status" role="status">{{ game.diplomacyReply }}</p>
+    <h3 class="diplomacy-panel__title">Альянсы</h3>
+    <p v-if="!alliances.length" class="diplomacy-panel__text">Союзов нет. Все нации враждуют друг с другом.</p>
+    <p v-for="members in alliances" :key="members.join()" class="diplomacy-panel__text">
+      {{ members.map(groupName).join(' · ') }}
+    </p>
+    <p v-if="alliances.length && loners.length" class="diplomacy-panel__text">
+      Без союзников — {{ loners.map(groupName).join(', ') }}
+    </p>
   </GameDialog>
 </template>
 
@@ -50,50 +60,53 @@ const loners = computed(() => blocs.value.filter(members => members.length === 1
 </script>
 
 <style scoped lang="scss">
-label, li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
+.diplomacy-panel {
+  &__player,
+  &__nation {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
 
-select {
-  flex: 1;
-}
-
-ul {
-  padding: 0;
-  margin-top: 16px;
-}
-
-li {
-  padding: 8px 0;
-  border-top: 1px solid var(--rule);
-  flex-wrap: wrap;
-
-  div {
+  &__select {
     flex: 1;
   }
 
-  small {
+  &__list {
+    padding: 0;
+    margin-top: 16px;
+  }
+
+  &__nation {
+    padding: 8px 0;
+    border-top: 1px solid var(--rule);
+    flex-wrap: wrap;
+  }
+
+  &__name {
+    flex: 1;
+  }
+
+  &__strength {
     display: block;
   }
 
-  button.active:disabled {
+  &__action:disabled {
     opacity: 1;
     cursor: default;
   }
-}
 
-h3 {
-  margin-top: 18px;
-}
+  &__title {
+    margin-top: 18px;
+  }
 
-p {
-  margin-top: 8px;
-  color: var(--muted);
-}
+  &__text {
+    margin-top: 8px;
+    color: var(--muted);
 
-[role="status"] {
-  color: var(--gold);
+    &--status {
+      color: var(--gold);
+    }
+  }
 }
 </style>

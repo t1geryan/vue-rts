@@ -1,6 +1,6 @@
 <template>
   <g
-      class="building"
+      class="game-object"
       :role="remembered ? 'img' : 'button'"
       :aria-label="buildingNames[object.kind]"
       :aria-pressed="selected"
@@ -32,12 +32,12 @@
             :fill="groupColor(object.group)"/>
       <rect x="1" y="1" width="58" height="5" rx="1" fill="url(#hp-gloss)"/>
     </g>
-    <g v-if="!remembered && object.kind === 'warehouse'" class="warehouse-stock" pointer-events="none"
+    <g v-if="!remembered && object.kind === 'warehouse'" class="game-object__stock" pointer-events="none"
        :transform="`translate(${center.x - stockWidth / 2} ${labelY + 4})`">
       <rect :width="stockWidth" height="19" rx="4" fill="#18271e" fill-opacity="0.9"/>
       <g v-for="(type, index) in resourceTypes" :key="type" :transform="`translate(${index * slotWidth} 0)`">
         <title>{{ resourceNames[type] }} · {{ object.stock[type] }}</title>
-        <GameModel :model="type" :x="9" :y="14" :scale="0.4"/>
+        <GameModel class="game-object__resource" :model="type" :x="9" :y="14" :scale="0.4"/>
         <text x="19" y="13.5" font-size="11" fill="#ffe08a">{{ object.stock[type] }}</text>
       </g>
     </g>
@@ -48,7 +48,7 @@
 import {computed} from 'vue'
 import GameModel from './GameModel.vue'
 import {type Building, buildingNames, objectCorners} from '@/game/occupancy'
-import {resourceTypes} from '@/game/resources'
+import {resourceNames, resourceTypes} from '@/game/resources'
 import {groupColor} from '@/game/groups'
 import {tileWidth, worldToScreen} from '@/game/map'
 import type {BuildingView} from '@/game/facing'
@@ -77,8 +77,8 @@ const stockWidth = computed(() => slotWidth.value * resourceTypes.length)
 </script>
 
 <style scoped lang="scss">
-.building {
-  .warehouse-stock use {
+.game-object {
+  &__resource {
     filter: brightness(1.35);
   }
 

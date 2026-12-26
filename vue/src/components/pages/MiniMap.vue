@@ -1,16 +1,19 @@
 <template>
-  <button class="frame shortcut toggle" aria-label="Мини-карта" :aria-expanded="expanded" @click="expanded = !expanded">
-    <HudIcon name="map"/>
+  <button class="mini-map__toggle frame hud-control hud-control--shortcut" aria-label="Мини-карта"
+          :aria-expanded="expanded" @click="expanded = !expanded">
+    <HudIcon class="hud-control__icon" name="map"/>
   </button>
-  <aside class="frame mini" :class="{ expanded }">
-    <header>
-      <HudIcon name="map"/>
-      <h2>{{ store.state.game.scenario.name }}</h2>
-      <button class="plain" @click="emit('reset')" title="Вернуть камеру в центр" aria-label="Вернуть камеру в центр">
-        <HudIcon name="target"/>
+  <aside class="mini-map frame" :class="{ 'mini-map--expanded': expanded }">
+    <header class="mini-map__header">
+      <HudIcon class="mini-map__icon" name="map"/>
+      <h2 class="mini-map__title">{{ store.state.game.scenario.name }}</h2>
+      <button class="hud-control hud-control--plain" @click="emit('reset')"
+              title="Вернуть камеру в центр" aria-label="Вернуть камеру в центр">
+        <HudIcon class="mini-map__icon" name="target"/>
       </button>
     </header>
-    <svg class="overview" :viewBox="[-world.width / 2, -world.height / 2, world.width, world.height].join(' ')"
+    <svg class="mini-map__overview"
+         :viewBox="[-world.width / 2, -world.height / 2, world.width, world.height].join(' ')"
          preserveAspectRatio="none" @pointerdown="pan" @pointermove="drag"
          role="img" aria-label="Мини-карта местности">
       <g :transform="inverse">
@@ -84,17 +87,7 @@ const drag = (event: PointerEvent) => {
 </script>
 
 <style scoped lang="scss">
-.mini, .toggle {
-  position: absolute;
-  bottom: var(--gutter);
-  left: var(--gutter);
-}
-
-.toggle {
-  display: none;
-}
-
-.mini {
+.mini-map {
   width: var(--dock);
   height: var(--dock);
   padding: 8px 11px 11px;
@@ -102,14 +95,25 @@ const drag = (event: PointerEvent) => {
   grid-template-rows: auto 1fr;
   gap: 6px;
 
-  header {
+  &,
+  &__toggle {
+    position: absolute;
+    bottom: var(--gutter);
+    left: var(--gutter);
+  }
+
+  &__toggle {
+    display: none;
+  }
+
+  &__header {
     display: flex;
     align-items: center;
     gap: 7px;
     color: var(--gold);
   }
 
-  h2 {
+  &__title {
     font-size: 16px;
     overflow: hidden;
     white-space: nowrap;
@@ -117,36 +121,36 @@ const drag = (event: PointerEvent) => {
     flex: 1;
   }
 
-  .hud-icon {
+  &__icon {
     width: 18px;
   }
-}
 
-.overview {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  touch-action: none;
-  cursor: crosshair;
-  border: 1px solid #857655;
-  background-color: #52724e;
-  background-image: linear-gradient(90deg, #d6dea015 1px, transparent 1px), linear-gradient(#d6dea015 1px, transparent 1px);
-  background-size: 12.5% 12.5%;
-  box-shadow: inset 0 0 18px #131c19b8;
-}
-
-@media (max-width: 1050px), (max-height: 550px) {
-  .toggle {
-    display: flex;
-    bottom: var(--tray-top);
+  &__overview {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    touch-action: none;
+    cursor: crosshair;
+    border: 1px solid #857655;
+    background-color: #52724e;
+    background-image: linear-gradient(90deg, #d6dea015 1px, transparent 1px),
+      linear-gradient(#d6dea015 1px, transparent 1px);
+    background-size: 12.5% 12.5%;
+    box-shadow: inset 0 0 18px #131c19b8;
   }
-  .mini {
+
+  @media (max-width: 1050px), (max-height: 550px) {
     display: none;
     bottom: calc(var(--tray-top) + 45px);
     max-height: calc(100% - var(--tray-top) - 48px);
 
-    &.expanded {
+    &--expanded {
       display: grid;
+    }
+
+    &__toggle {
+      display: flex;
+      bottom: var(--tray-top);
     }
   }
 }

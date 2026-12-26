@@ -1,6 +1,6 @@
 <template>
   <div
-      class="field-viewport"
+      class="game-map"
       :data-cursor="cursor"
       ref="viewport"
       @mouseleave="emit('pointer-leave')"
@@ -13,7 +13,7 @@
   >
     <svg
         ref="svgRef"
-        class="game-world"
+        class="game-map__world"
         :width="projectedWidth"
         :height="projectedHeight"
         :viewBox="`${cameraX - projectedWidth / (2 * zoom)} ${cameraY - projectedHeight / (2 * zoom)} ${projectedWidth / zoom} ${projectedHeight / zoom}`"
@@ -69,7 +69,7 @@
               :stroke-width="axes && line.isAxis ? 2 : 0.8"/>
       </g>
       <g v-for="bridge in bridges" :key="bridge.y" :transform="`translate(${bridge.x} ${bridge.y})`"
-         class="bridge" pointer-events="none">
+         class="game-map__bridge" pointer-events="none">
         <g transform="matrix(1 .5 -1 .5 0 0)">
           <rect x="-72" y="-32" width="144" height="64" fill="#65412c"/>
           <rect v-for="i in 16" :key="i" :x="(i - 9) * 9" y="-31" width="8" height="60"
@@ -89,13 +89,13 @@
         <text :x="yLabel.x" :y="yLabel.y" dx="-8" dy="-8" text-anchor="end">+Y</text>
       </g>
 
-      <g class="fog" pointer-events="none">
+      <g class="game-map__fog" pointer-events="none">
         <path :d="fog[0]" fill="#1b2530" stroke="#1b2530" stroke-width=".6"/>
         <path :d="fog[1]" fill="#141e27" opacity=".58"/>
       </g>
       <slot/>
     </svg>
-    <div v-if="isSelecting" class="selection-box" :style="selectionStyle"/>
+    <div v-if="isSelecting" class="game-map__selection" :style="selectionStyle"/>
   </div>
   <MiniMap :entities="entities" :fog="fog" :x="cameraX" :y="cameraY" :width="width / zoom" :height="height / zoom"
            @pan="pan" @reset="reset"/>
@@ -336,11 +336,11 @@ onUnmounted(() => {
 </script>
 
 <style scoped lang="scss">
-.field-viewport {
+.game-map {
   position: absolute;
   inset: 0 0 var(--lift);
 
-  .game-world {
+  &__world {
     position: absolute;
     overflow: visible;
     top: 50%;
@@ -348,7 +348,7 @@ onUnmounted(() => {
     transform: translate(-50%, -50%);
   }
 
-  .selection-box {
+  &__selection {
     position: absolute;
     border: 1px solid #ffe08a;
     background: rgba(255, 224, 138, 0.12);
