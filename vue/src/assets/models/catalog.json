@@ -39,7 +39,8 @@
       "s",
       "w",
       "nw"
-    ]
+    ],
+    "sprite": "worker"
   },
   "builder": {
     "category": "units",

@@ -14,5 +14,6 @@ export const modelHref = (id: ModelId, view?: string) => {
     const model = catalog[id]
     const selected = view && model.views.includes(view) ? view : model.views[0]
     const symbol = selected === 'default' ? id : `${id}-${selected}`
-    return `${files[`./${model.category}/${id}.svg`]}#rts-${symbol}`
+    const sprite = 'sprite' in model ? model.sprite : id
+    return `${files[`./${model.category}/${sprite}.svg`]}#rts-${symbol}`
 }
