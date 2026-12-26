@@ -1,11 +1,11 @@
-import { worldToScreen } from './map'
-import { facingFromStep, type UnitFacing } from './facing'
-import type { Terrain } from './terrain'
-import type { ResourceStock } from './resources'
+import {worldToScreen} from './map'
+import {facingFromStep, type UnitFacing} from './facing'
+import type {Terrain} from './terrain'
+import type {ResourceStock} from './resources'
 
 export type UnitRole = 'fighter' | 'archer' | 'worker'
 
-export const roleNames: Record<UnitRole, string> = { fighter: 'Мечник', archer: 'Лучник', worker: 'Рабочий' }
+export const roleNames: Record<UnitRole, string> = {fighter: 'Мечник', archer: 'Лучник', worker: 'Рабочий'}
 
 export type MoveEvent = {
     scouting?: boolean

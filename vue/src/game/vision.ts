@@ -1,12 +1,12 @@
-import { gridSize, world, worldToScreen } from './map'
-import type { Unit } from './Unit'
-import type { MapObject } from './occupancy'
+import {gridSize, world, worldToScreen} from './map'
+import type {Unit} from './Unit'
+import type {MapObject} from './occupancy'
 
 type Footprint = { x: number; y: number; size?: number }
 export type Sight = {
-  tiles: Uint8Array
-  sources: string
-  memory: Map<number, MapObject>
+    tiles: Uint8Array
+    sources: string
+    memory: Map<number, MapObject>
 }
 export type NationSight = Record<number, Sight>
 export const unknown = 0, explored = 1, visible = 2
@@ -17,94 +17,110 @@ const column = (x: number) => Math.min(columns() - 1, Math.max(0, Math.floor((x 
 const row = (y: number) => Math.min(rows() - 1, Math.max(0, Math.floor((y + world.height / 2) / gridSize)))
 
 function bounds(item: Footprint) {
-  const size = item.size ?? 0
-  const left = column(item.x - size * gridSize / 2)
-  const top = row(item.y - size * gridSize / 2)
-  return { left, top, right: left + Math.max(0, size - 1), bottom: top + Math.max(0, size - 1) }
-}
-export function inSight(sight: Sight | undefined, item: Footprint, entire = false) {
-  if (!sight) return false
-  const { left, top, right, bottom } = bounds(item)
-  for (let y = top; y <= bottom; y++) {
-    for (let x = left; x <= right; x++) {
-      const seen = x < columns() && sight.tiles[y * columns() + x] === visible
-      if (entire && !seen) return false
-      if (!entire && seen) return true
-    }
-  }
-  return entire
+    const size = item.size ?? 0
+    const left = column(item.x - size * gridSize / 2)
+    const top = row(item.y - size * gridSize / 2)
+    return {left, top, right: left + Math.max(0, size - 1), bottom: top + Math.max(0, size - 1)}
 }
 
-export function updateSight(state: { units: Unit[]; objects: MapObject[]; vision: NationSight }, objectsChanged = false) {
-  const width = columns(), height = rows()
-  for (const [key, sight] of Object.entries(state.vision)) {
-    const group = Number(key)
-    const sources = [
-      ...state.units.filter(u => u.group === group).map(u => ({ ...bounds(u), radius: 5 })),
-      ...state.objects.flatMap(o => o.kind !== 'resource' && o.group === group ? [{ ...bounds(o), radius: 4 }] : []),
-    ]
-    const signature = sources.map(s => [s.left, s.top, s.right, s.bottom, s.radius].join(',')).join(';')
-    if (signature === sight.sources && !objectsChanged) continue
-    if (signature !== sight.sources) {
-      const tiles = sight.tiles.map(value => value === unknown ? unknown : explored)
-      for (const s of sources) {
-        for (let y = Math.max(0, s.top - s.radius); y <= Math.min(height - 1, s.bottom + s.radius); y++) {
-          for (let x = Math.max(0, s.left - s.radius); x <= Math.min(width - 1, s.right + s.radius); x++) {
-            const dx = Math.max(0, s.left - x, x - s.right)
-            const dy = Math.max(0, s.top - y, y - s.bottom)
-            if (dx * dx + dy * dy <= s.radius * s.radius) tiles[y * width + x] = visible
-          }
+export function inSight(sight: Sight | undefined, item: Footprint, entire = false) {
+    if (!sight) return false
+    const {left, top, right, bottom} = bounds(item)
+    for (let y = top; y <= bottom; y++) {
+        for (let x = left; x <= right; x++) {
+            const seen = x < columns() && sight.tiles[y * columns() + x] === visible
+            if (entire && !seen) return false
+            if (!entire && seen) return true
         }
-      }
-      sight.tiles = tiles
-      sight.sources = signature
     }
-    for (const obj of state.objects) {
-      if ((obj.kind !== 'resource' && obj.group === group) || sight.memory.has(obj.id) || !inSight(sight, obj)) continue
-      // Only the static model is rendered from memory. Never retain a live stock reference.
-      sight.memory.set(obj.id, obj.kind === 'warehouse' ? { ...obj, stock: { ...obj.stock } } : { ...obj })
+    return entire
+}
+
+export function updateSight(state: {
+    units: Unit[];
+    objects: MapObject[];
+    vision: NationSight
+}, objectsChanged = false) {
+    const width = columns(), height = rows()
+    for (const [key, sight] of Object.entries(state.vision)) {
+        const group = Number(key)
+        const sources = [
+            ...state.units.filter(u => u.group === group).map(u => ({...bounds(u), radius: 5})),
+            ...state.objects.flatMap(o => o.kind !== 'resource' && o.group === group ? [{
+                ...bounds(o),
+                radius: 4
+            }] : []),
+        ]
+        const signature = sources.map(s => [s.left, s.top, s.right, s.bottom, s.radius].join(',')).join(';')
+        if (signature === sight.sources && !objectsChanged) continue
+        if (signature !== sight.sources) {
+            const tiles = sight.tiles.map(value => value === unknown ? unknown : explored)
+            for (const s of sources) {
+                for (let y = Math.max(0, s.top - s.radius); y <= Math.min(height - 1, s.bottom + s.radius); y++) {
+                    for (let x = Math.max(0, s.left - s.radius); x <= Math.min(width - 1, s.right + s.radius); x++) {
+                        const dx = Math.max(0, s.left - x, x - s.right)
+                        const dy = Math.max(0, s.top - y, y - s.bottom)
+                        if (dx * dx + dy * dy <= s.radius * s.radius) tiles[y * width + x] = visible
+                    }
+                }
+            }
+            sight.tiles = tiles
+            sight.sources = signature
+        }
+        for (const obj of state.objects) {
+            if ((obj.kind !== 'resource' && obj.group === group) || sight.memory.has(obj.id) || !inSight(sight, obj)) continue
+            // Only the static model is rendered from memory. Never retain a live stock reference.
+            sight.memory.set(obj.id, obj.kind === 'warehouse' ? {...obj, stock: {...obj.stock}} : {...obj})
+        }
+        const liveIds = new Set(state.objects.map(object => object.id))
+        for (const [id, remembered] of sight.memory) {
+            if (inSight(sight, remembered) && !liveIds.has(id)) sight.memory.delete(id)
+        }
     }
-    const liveIds = new Set(state.objects.map(object => object.id))
-    for (const [id, remembered] of sight.memory) {
-      if (inSight(sight, remembered) && !liveIds.has(id)) sight.memory.delete(id)
-    }
-  }
 }
 
 export function createVision(groups: number[], units: Unit[], objects: MapObject[]): NationSight {
-  const vision: NationSight = {}
-  for (const group of groups) vision[group] = { tiles: new Uint8Array(rows() * columns()), sources: '', memory: new Map() }
-  updateSight({ vision, units, objects })
-  return vision
+    const vision: NationSight = {}
+    for (const group of groups) vision[group] = {
+        tiles: new Uint8Array(rows() * columns()),
+        sources: '',
+        memory: new Map()
+    }
+    updateSight({vision, units, objects})
+    return vision
 }
 
 // One SVG subpath per horizontal run of equal tiles, projected from the world grid.
 export function fogPaths(tiles: Uint8Array) {
-  const paths = ['', '']
-  const width = columns()
-  for (let y = 0; y < rows(); y++) {
-    for (let x = 0; x < width;) {
-      const start = x, value = tiles[y * width + x++]
-      while (x < width && tiles[y * width + x] === value) x++
-      if (value === visible) continue
-      const origin = worldToScreen(start * gridSize - world.width / 2, y * gridSize - world.height / 2)
-      const along = worldToScreen((x - start) * gridSize, 0)
-      const down = worldToScreen(0, gridSize)
-      paths[value] += 'M' + origin.x + ',' + origin.y + 'l' + along.x + ',' + along.y +
-        ' ' + down.x + ',' + down.y + ' ' + (-along.x) + ',' + (-along.y) + 'z'
+    const paths = ['', '']
+    const width = columns()
+    for (let y = 0; y < rows(); y++) {
+        for (let x = 0; x < width;) {
+            const start = x, value = tiles[y * width + x++]
+            while (x < width && tiles[y * width + x] === value) x++
+            if (value === visible) continue
+            const origin = worldToScreen(start * gridSize - world.width / 2, y * gridSize - world.height / 2)
+            const along = worldToScreen((x - start) * gridSize, 0)
+            const down = worldToScreen(0, gridSize)
+            paths[value] += 'M' + origin.x + ',' + origin.y + 'l' + along.x + ',' + along.y +
+                ' ' + down.x + ',' + down.y + ' ' + (-along.x) + ',' + (-along.y) + 'z'
+        }
     }
-  }
-  return paths
+    return paths
 }
 
 export type MapEntity =
-  | { kind: 'unit'; item: Unit; remembered: false }
-  | { kind: 'object'; item: MapObject; remembered: boolean }
+    | { kind: 'unit'; item: Unit; remembered: false }
+    | { kind: 'object'; item: MapObject; remembered: boolean }
 
 export function knownEntities(sight: Sight, units: Unit[], objects: MapObject[]): MapEntity[] {
-  const entities: MapEntity[] = []
-  for (const item of objects) if (inSight(sight, item)) entities.push({ kind: 'object', item, remembered: false })
-  for (const item of sight.memory.values()) if (!inSight(sight, item)) entities.push({ kind: 'object', item, remembered: true })
-  for (const item of units) if (inSight(sight, item)) entities.push({ kind: 'unit', item, remembered: false })
-  return entities.sort((a, b) => a.item.x + a.item.y - b.item.x - b.item.y)
+    const entities: MapEntity[] = []
+    for (const item of objects) if (inSight(sight, item)) entities.push({kind: 'object', item, remembered: false})
+    for (const item of sight.memory.values()) if (!inSight(sight, item)) entities.push({
+        kind: 'object',
+        item,
+        remembered: true
+    })
+    for (const item of units) if (inSight(sight, item)) entities.push({kind: 'unit', item, remembered: false})
+    return entities.sort((a, b) => a.item.x + a.item.y - b.item.x - b.item.y)
 }

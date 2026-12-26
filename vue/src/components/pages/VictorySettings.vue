@@ -13,11 +13,23 @@
   </div>
 </template>
 <script setup lang="ts">
-import { modeNames, validRule, objective, type VictoryRule } from '@/game/victory'
-const rule = defineModel<VictoryRule>({ required: true })
+import {modeNames, objective, validRule, type VictoryRule} from '@/game/victory'
+
+const rule = defineModel<VictoryRule>({required: true})
 </script>
 <style scoped>
-.victory-settings { margin: .5rem 0; }
-label { display: flex; align-items: center; gap: .5rem; margin-bottom: .4rem; }
-input { width: 7rem; }
+.victory-settings {
+  margin: .5rem 0;
+}
+
+label {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin-bottom: .4rem;
+}
+
+input {
+  width: 7rem;
+}
 </style>

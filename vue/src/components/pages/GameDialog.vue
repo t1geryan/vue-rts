@@ -3,15 +3,17 @@
     <article>
       <header>
         <h2>{{ title }}</h2>
-        <button class="plain" aria-label="Закрыть" @click="emit('close')"><HudIcon name="close" /></button>
+        <button class="plain" aria-label="Закрыть" @click="emit('close')">
+          <HudIcon name="close"/>
+        </button>
       </header>
-      <slot />
+      <slot/>
     </article>
   </dialog>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import {onMounted, ref} from 'vue'
 import HudIcon from './HudIcon.vue'
 
 defineProps<{ title: string }>()
@@ -27,9 +29,17 @@ dialog {
   max-height: 90dvh;
   overflow: auto;
   padding: 0;
-  &::backdrop { background: #10191db0; backdrop-filter: blur(3px); }
+
+  &::backdrop {
+    background: #10191db0;
+    backdrop-filter: blur(3px);
+  }
 }
-article { padding: clamp(16px, 3vw, 28px); }
+
+article {
+  padding: clamp(16px, 3vw, 28px);
+}
+
 header {
   display: flex;
   justify-content: space-between;
@@ -37,6 +47,9 @@ header {
   margin-bottom: 20px;
   border-bottom: 1px solid var(--rule);
   padding-bottom: 14px;
-  h2 { font-size: 25px; }
+
+  h2 {
+    font-size: 25px;
+  }
 }
 </style>

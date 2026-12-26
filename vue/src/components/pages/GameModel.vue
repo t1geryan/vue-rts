@@ -11,8 +11,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import { modelBounds, modelHref, type ModelId } from '@/assets/models'
+import {computed} from 'vue'
+import {modelBounds, modelHref, type ModelId} from '@/assets/models'
 
 const props = withDefaults(defineProps<{
   model: ModelId
@@ -21,7 +21,7 @@ const props = withDefaults(defineProps<{
   y?: number
   scale?: number
   color?: string
-}>(), { x: 0, y: 0, scale: 1 })
+}>(), {x: 0, y: 0, scale: 1})
 
 const bounds = computed(() => modelBounds(props.model))
 const href = computed(() => modelHref(props.model, props.view))

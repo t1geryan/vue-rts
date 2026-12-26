@@ -1,13 +1,13 @@
 <template>
   <svg :viewBox="viewBox" aria-hidden="true" class="hud-model">
-    <GameModel :model="model" :color="color" />
+    <GameModel :model="model" :color="color"/>
   </svg>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import {computed} from 'vue'
 import catalog from '@/assets/models/catalog.json'
-import { modelBounds, type ModelId } from '@/assets/models'
+import {modelBounds, type ModelId} from '@/assets/models'
 import GameModel from './GameModel.vue'
 
 const props = defineProps<{ model: ModelId; color?: string }>()

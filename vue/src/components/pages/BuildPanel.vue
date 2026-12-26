@@ -1,9 +1,13 @@
 <template>
-  <button class="frame shortcut toggle" aria-label="Строительство" :aria-expanded="expanded" @click="expanded = !expanded">
-    <HudIcon name="build" />
+  <button class="frame shortcut toggle" aria-label="Строительство" :aria-expanded="expanded"
+          @click="expanded = !expanded">
+    <HudIcon name="build"/>
   </button>
   <section class="frame construction" :class="{ expanded }" aria-label="Строительство">
-    <h2 class="frame-title"><HudIcon name="build" />Строительство</h2>
+    <h2 class="frame-title">
+      <HudIcon name="build"/>
+      Строительство
+    </h2>
     <div class="plans">
       <button v-for="plan in plans" :key="plan.label" class="model-btn"
               :class="{ active: size === plan.size && kind === plan.kind }"
@@ -11,24 +15,24 @@
               @mouseenter="hover = plan" @mouseleave="hover = null" @focus="hover = plan" @blur="hover = null"
               @click="choose(plan)">
         <HudModel :model="plan.kind === 'building' ? 'barracks' : plan.kind" :color="color"
-                  :style="{ scale: plan.kind === 'building' ? 0.62 + plan.size * 0.1 : 1 }" />
+                  :style="{ scale: plan.kind === 'building' ? 0.62 + plan.size * 0.1 : 1 }"/>
         {{ plan.label }}
       </button>
     </div>
     <div v-if="hover" class="cost frame">
       <b>{{ buildingNames[hover.kind] }} {{ hover.size }}×{{ hover.size }}</b>
       <span v-for="(n, resource) in hover.cost" :key="resource" :class="{ short: stock[resource] < n }">
-        <HudModel :model="resource" />{{ n }}
+        <HudModel :model="resource"/>{{ n }}
       </span>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
-import { buildingCost, canAfford, describeCost } from '@/game/economy'
-import { buildingNames, type Building } from '@/game/occupancy'
-import type { ResourceStock } from '@/game/resources'
+import {ref} from 'vue'
+import {buildingCost, canAfford, describeCost} from '@/game/economy'
+import {type Building, buildingNames} from '@/game/occupancy'
+import type {ResourceStock} from '@/game/resources'
 import HudIcon from './HudIcon.vue'
 import HudModel from './HudModel.vue'
 
@@ -38,7 +42,7 @@ const makePlan = (size: number, kind: Building['kind']) => {
   const cost = buildingCost(size, kind)
   const label = kind === 'building' ? size + '×' + size : buildingNames[kind]
   const title = buildingNames[kind] + ' ' + size + '×' + size + ' · ' + describeCost(cost)
-  return { kind, size, label, title, cost }
+  return {kind, size, label, title, cost}
 }
 const plans = [...[1, 2, 3, 4].map(n => makePlan(n, 'building')), makePlan(2, 'warehouse'), makePlan(2, 'market')]
 const hover = ref<ReturnType<typeof makePlan> | null>(null)
@@ -51,8 +55,16 @@ const choose = (plan: ReturnType<typeof makePlan>) => {
 </script>
 
 <style scoped lang="scss">
-.construction, .toggle { position: absolute; bottom: var(--gutter); right: var(--gutter); }
-.toggle { display: none; }
+.construction, .toggle {
+  position: absolute;
+  bottom: var(--gutter);
+  right: var(--gutter);
+}
+
+.toggle {
+  display: none;
+}
+
 .construction {
   width: var(--build-size);
   height: var(--build-size);
@@ -60,10 +72,28 @@ const choose = (plan: ReturnType<typeof makePlan>) => {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: 8px;
-  .frame-title { font-size: 16px; }
+
+  .frame-title {
+    font-size: 16px;
+  }
 }
-.plans { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 5px; }
-.cost, .cost span { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: var(--muted); }
+
+.plans {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.cost, .cost span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
 .cost {
   position: absolute;
   bottom: calc(100% + 10px);
@@ -72,14 +102,38 @@ const choose = (plan: ReturnType<typeof makePlan>) => {
   pointer-events: none;
   padding: 9px 13px;
   gap: 10px;
-  b { color: var(--gold); }
-  svg { width: 22px; height: 22px; }
-  .short { color: #ffa08a; }
+
+  b {
+    color: var(--gold);
+  }
+
+  svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .short {
+    color: #ffa08a;
+  }
 }
+
 @media (max-width: 760px), (max-height: 550px) {
-  .toggle { display: flex; bottom: var(--tray-top); }
-  .construction { display: none; bottom: calc(var(--tray-top) + 45px); max-height: calc(100% - var(--tray-top) - 50px); overflow: auto; }
-  .construction.expanded { display: grid; grid-template-rows: auto minmax(125px, 1fr); }
-  .cost { display: none; }
+  .toggle {
+    display: flex;
+    bottom: var(--tray-top);
+  }
+  .construction {
+    display: none;
+    bottom: calc(var(--tray-top) + 45px);
+    max-height: calc(100% - var(--tray-top) - 50px);
+    overflow: auto;
+  }
+  .construction.expanded {
+    display: grid;
+    grid-template-rows: auto minmax(125px, 1fr);
+  }
+  .cost {
+    display: none;
+  }
 }
 </style>

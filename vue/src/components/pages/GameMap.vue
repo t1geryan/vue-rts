@@ -30,87 +30,104 @@
 
       <defs>
         <linearGradient id="hp-gloss" x2="0" y2="1">
-          <stop stop-color="#fff" stop-opacity=".5" />
-          <stop offset=".48" stop-color="#fff" stop-opacity="0" />
-          <stop offset=".52" stop-opacity=".12" />
-          <stop offset="1" stop-opacity=".32" />
+          <stop stop-color="#fff" stop-opacity=".5"/>
+          <stop offset=".48" stop-color="#fff" stop-opacity="0"/>
+          <stop offset=".52" stop-opacity=".12"/>
+          <stop offset="1" stop-opacity=".32"/>
         </linearGradient>
         <linearGradient id="meadow" x2="0.5" y2="1">
-          <stop stop-color="#476f4e" /><stop offset=".46" stop-color="#799354" /><stop offset="1" stop-color="#52794c" />
+          <stop stop-color="#476f4e"/>
+          <stop offset=".46" stop-color="#799354"/>
+          <stop offset="1" stop-color="#52794c"/>
         </linearGradient>
         <pattern id="grass" width="384" height="224" patternUnits="userSpaceOnUse">
           <path d="M0 64 96 16l64 32-32 48-64 8zM196 178l96-20 92 34-64 32H192z" fill="#c6cc62" opacity=".085"/>
-          <path d="m140 118 96-36 80 38-105 34zM32 170l28-28 48 32-27 21zM245 5l28 12 77-8-30 53z" fill="#305f42" opacity=".11"/>
+          <path d="m140 118 96-36 80 38-105 34zM32 170l28-28 48 32-27 21zM245 5l28 12 77-8-30 53z" fill="#305f42"
+                opacity=".11"/>
           <g v-for="([x, y, scale], i) in grass" :key="i" :transform="`translate(${x} ${y}) scale(${scale})`">
-            <path d="M-7 0 0-3 9 0 0 2Z" fill="#3b623b" opacity=".34" />
+            <path d="M-7 0 0-3 9 0 0 2Z" fill="#3b623b" opacity=".34"/>
             <path d="M-4 0-8-6-2-2 0-9 2 0 7-5 4 0Z" fill="#486d36" opacity=".72"/>
             <path d="M-2 0 0-7 0 0 7-5 3 0Z" fill="#d0d66b" opacity=".63"/>
           </g>
-          <path d="M44 76h3m86 110h4m-71-25h3m173-86h4m94 109h4M10 15h3m119 29h3m118 147h3" stroke="#e6df87" stroke-width="1.8" opacity=".48"/>
+          <path d="M44 76h3m86 110h4m-71-25h3m173-86h4m94 109h4M10 15h3m119 29h3m118 147h3" stroke="#e6df87"
+                stroke-width="1.8" opacity=".48"/>
         </pattern>
         <pattern id="lake" width="128" height="64" patternUnits="userSpaceOnUse">
           <rect width="128" height="64" fill="#408b99"/>
-          <path d="M0 0h64L0 32zm128 32L64 64h64z" fill="#43849a" />
-          <path d="M8 36q5-2 10 0t10 0m55-21q7-3 14 0t14 0M48 54h9m48-13h12M16 19h8" fill="none" stroke="#81ced0" stroke-width="1.5" opacity=".65" />
+          <path d="M0 0h64L0 32zm128 32L64 64h64z" fill="#43849a"/>
+          <path d="M8 36q5-2 10 0t10 0m55-21q7-3 14 0t14 0M48 54h9m48-13h12M16 19h8" fill="none" stroke="#81ced0"
+                stroke-width="1.5" opacity=".65"/>
         </pattern>
       </defs>
-      <polygon :points="mapOutline" fill="url(#meadow)" stroke="#b9cba5" stroke-width="2" />
-      <polygon :points="mapOutline" fill="url(#grass)" />
-      <path :d="waterPath" fill="url(#lake)" stroke="#addaaf" :stroke-width="activeMap ? 0 : 4" />
+      <polygon :points="mapOutline" fill="url(#meadow)" stroke="#b9cba5" stroke-width="2"/>
+      <polygon :points="mapOutline" fill="url(#grass)"/>
+      <path :d="waterPath" fill="url(#lake)" stroke="#addaaf" :stroke-width="activeMap ? 0 : 4"/>
       <g v-if="grid || axes" pointer-events="none">
         <line v-for="(line, index) in gridLines" :key="index"
               :x1="line.start.x" :y1="line.start.y" :x2="line.end.x" :y2="line.end.y"
               :stroke="axes && line.isAxis ? '#fff3b7' : grid ? '#233d2942' : 'none'"
-              :stroke-width="axes && line.isAxis ? 2 : 0.8" />
+              :stroke-width="axes && line.isAxis ? 2 : 0.8"/>
       </g>
       <g v-for="bridge in bridges" :key="bridge.y" :transform="`translate(${bridge.x} ${bridge.y})`"
          class="bridge" pointer-events="none">
         <g transform="matrix(1 .5 -1 .5 0 0)">
-          <rect x="-72" y="-32" width="144" height="64" fill="#65412c" />
+          <rect x="-72" y="-32" width="144" height="64" fill="#65412c"/>
           <rect v-for="i in 16" :key="i" :x="(i - 9) * 9" y="-31" width="8" height="60"
-                :fill="i % 3 ? '#c59053' : '#dbab69'" />
-          <path d="M-72 -28H72M-72 27H72" stroke="#794427" stroke-width="5" />
-          <path d="M-72 -30H72M-72 25H72" stroke="#efbd77" stroke-width="2" />
+                :fill="i % 3 ? '#c59053' : '#dbab69'"/>
+          <path d="M-72 -28H72M-72 27H72" stroke="#794427" stroke-width="5"/>
+          <path d="M-72 -30H72M-72 25H72" stroke="#efbd77" stroke-width="2"/>
         </g>
         <g v-for="[x, y] in [[-92, -18], [-36, -46], [36, 46], [92, 18]]" :key="x" :transform="`translate(${x} ${y})`">
-          <rect x="-4" y="-10" width="8" height="12" fill="#643a23" />
-          <ellipse cy="-10" rx="4" ry="2" fill="#ffd28c" />
+          <rect x="-4" y="-10" width="8" height="12" fill="#643a23"/>
+          <ellipse cy="-10" rx="4" ry="2" fill="#ffd28c"/>
         </g>
       </g>
       <g v-if="axes" fill="#fff3b7" font-size="13">
-        <circle cx="0" cy="0" r="4" />
+        <circle cx="0" cy="0" r="4"/>
         <text x="10" y="-12">(0, 0)</text>
         <text :x="xLabel.x" :y="xLabel.y" dx="8" dy="-8">+X</text>
         <text :x="yLabel.x" :y="yLabel.y" dx="-8" dy="-8" text-anchor="end">+Y</text>
       </g>
 
-      <g class="fog" pointer-events="none"><path :d="fog[0]" fill="#1b2530" stroke="#1b2530" stroke-width=".6"/><path :d="fog[1]" fill="#141e27" opacity=".58"/></g>
-      <slot />
+      <g class="fog" pointer-events="none">
+        <path :d="fog[0]" fill="#1b2530" stroke="#1b2530" stroke-width=".6"/>
+        <path :d="fog[1]" fill="#141e27" opacity=".58"/>
+      </g>
+      <slot/>
     </svg>
-    <div v-if="isSelecting" class="selection-box" :style="selectionStyle" />
+    <div v-if="isSelecting" class="selection-box" :style="selectionStyle"/>
   </div>
   <MiniMap :entities="entities" :fog="fog" :x="cameraX" :y="cameraY" :width="width / zoom" :height="height / zoom"
-           @pan="pan" @reset="reset" />
+           @pan="pan" @reset="reset"/>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
-import type { MapEntity } from '@/game/vision'
+import {computed, onMounted, onUnmounted, ref} from 'vue'
+import type {MapEntity} from '@/game/vision'
 import MiniMap from './MiniMap.vue'
 import {
   activeMap,
-  world,
-  gridSize,
-  screenToWorld,
-  worldToScreen,
-  projectedWidth,
-  projectedHeight,
-  mapOutline,
   gridLines,
+  gridSize,
+  mapOutline,
+  projectedHeight,
+  projectedWidth,
+  screenToWorld,
+  world,
+  worldToScreen,
 } from '@/game/map'
-import { waterPath } from '@/game/terrain'
+import {waterPath} from '@/game/terrain'
 
-const props = defineProps<{ entities: MapEntity[]; fog: string[]; startCenter: { x: number; y: number; zoom?: number }; cursor: string; grid: boolean; axes: boolean; speed: number; locked: boolean }>()
+const props = defineProps<{
+  entities: MapEntity[];
+  fog: string[];
+  startCenter: { x: number; y: number; zoom?: number };
+  cursor: string;
+  grid: boolean;
+  axes: boolean;
+  speed: number;
+  locked: boolean
+}>()
 const bridges = computed(() => activeMap.value?.bridges?.map(p => worldToScreen(p.x, p.y)))
 const grass = [
   [15, 47, .9], [28, 54, .52], [82, 176, 1.1], [136, 166, .55], [116, 22, .58],
@@ -166,7 +183,7 @@ const observer = new ResizeObserver(([entry]) => {
 // Leave room for the bottom panel and the resource bar on small screens.
 const initialZoom = () => Math.max(0.7, Math.min(1.35, window.innerWidth / 1360, (window.innerHeight - 290) / 450))
 const zoom = ref(props.startCenter.zoom ?? initialZoom())
-defineExpose({ camera: () => ({ x: cameraX.value, y: cameraY.value, zoom: zoom.value }) })
+defineExpose({camera: () => ({x: cameraX.value, y: cameraY.value, zoom: zoom.value})})
 const pan = (x: number, y: number) => {
   cameraX.value = x
   cameraY.value = y
@@ -208,7 +225,7 @@ const onMouseDown = (event: MouseEvent) => {
     clientX: event.clientX,
     clientY: event.clientY,
   }
-  selectionEnd.value = { x: selectionStart.value.x, y: selectionStart.value.y }
+  selectionEnd.value = {x: selectionStart.value.x, y: selectionStart.value.y}
 }
 
 const onPointerMove = (event: MouseEvent) => {
@@ -220,7 +237,7 @@ const onMouseMove = (event: MouseEvent) => {
   const start = selectionStart.value
   if (!start) return
   const rect = (svgRef.value?.parentElement as HTMLElement).getBoundingClientRect()
-  selectionEnd.value = { x: event.clientX - rect.left, y: event.clientY - rect.top }
+  selectionEnd.value = {x: event.clientX - rect.left, y: event.clientY - rect.top}
   if (Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY) > 6) {
     isSelecting.value = true
   }
@@ -236,7 +253,7 @@ const onMouseUp = (event: MouseEvent) => {
       const first = new DOMPoint(start.clientX, start.clientY).matrixTransform(inverse)
       const last = new DOMPoint(event.clientX, event.clientY).matrixTransform(inverse)
       emit('select-area', Math.min(first.x, last.x), Math.min(first.y, last.y),
-        Math.max(first.x, last.x), Math.max(first.y, last.y), event.shiftKey)
+          Math.max(first.x, last.x), Math.max(first.y, last.y), event.shiftKey)
     }
     suppressClick = true
     window.setTimeout(() => suppressClick = false, 0)

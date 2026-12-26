@@ -10,22 +10,24 @@
       @keydown.space.stop.prevent="emit('gather')"
   >
     <title v-if="!remembered">{{ resourceNames[node.resource] }}: {{ node.remaining }}</title>
-    <polygon :points="points" fill="transparent" />
-    <ellipse :cx="center.x" :cy="center.y + 2" rx="18" ry="7" fill="#132c27" opacity="0.25" />
-    <GameModel :model="node.resource" :x="center.x" :y="center.y" />
-    <rect v-if="!remembered" :x="center.x - labelWidth / 2" :y="center.y - 46" :width="labelWidth" height="14" rx="3" fill="#15241dba" pointer-events="none" />
-    <text v-if="!remembered" pointer-events="none" :x="center.x" :y="center.y - 35" text-anchor="middle" fill="#fff" font-size="11">
+    <polygon :points="points" fill="transparent"/>
+    <ellipse :cx="center.x" :cy="center.y + 2" rx="18" ry="7" fill="#132c27" opacity="0.25"/>
+    <GameModel :model="node.resource" :x="center.x" :y="center.y"/>
+    <rect v-if="!remembered" :x="center.x - labelWidth / 2" :y="center.y - 46" :width="labelWidth" height="14" rx="3"
+          fill="#15241dba" pointer-events="none"/>
+    <text v-if="!remembered" pointer-events="none" :x="center.x" :y="center.y - 35" text-anchor="middle" fill="#fff"
+          font-size="11">
       {{ node.remaining }}
     </text>
   </g>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import {computed} from 'vue'
 import GameModel from './GameModel.vue'
-import { objectCorners, type ResourceNode } from '@/game/occupancy'
-import { worldToScreen } from '@/game/map'
-import { resourceNames } from '@/game/resources'
+import {objectCorners, type ResourceNode} from '@/game/occupancy'
+import {worldToScreen} from '@/game/map'
+import {resourceNames} from '@/game/resources'
 
 const props = defineProps<{ node: ResourceNode; remembered?: boolean }>()
 const emit = defineEmits<{ gather: []; select: [] }>()
@@ -36,6 +38,8 @@ const points = computed(() => objectCorners(props.node).map(point => `${point.x}
 
 <style scoped lang="scss">
 .resource {
-  &:focus:not(:focus-visible) { outline: none; }
+  &:focus:not(:focus-visible) {
+    outline: none;
+  }
 }
 </style>

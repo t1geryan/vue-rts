@@ -14,9 +14,9 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
-import { useStore } from 'vuex'
-import { readSession, restoreSession, saveSession, type Camera } from '@/game/session'
+import {onMounted, onUnmounted, ref} from 'vue'
+import {useStore} from 'vuex'
+import {type Camera, readSession, restoreSession, saveSession} from '@/game/session'
 
 const props = defineProps<{ camera: () => Camera }>()
 const emit = defineEmits<{ loaded: [camera: Camera] }>()
@@ -30,9 +30,12 @@ function refresh() {
     try {
       const save = readSession(id)
       return save ? save.game.scenario.name + ' · ' + new Date(save.savedAt).toLocaleString('ru-RU') : null
-    } catch { return 'Недоступно' }
+    } catch {
+      return 'Недоступно'
+    }
   })
 }
+
 function save() {
   refresh()
   if (labels.value[slot.value - 1] && !window.confirm('Перезаписать слот ' + slot.value + '?')) return
@@ -40,25 +43,50 @@ function save() {
     saveSession(slot.value, store.state.game, store.state.commandQueue, props.camera())
     refresh()
     message.value = 'Партия сохранена в слот ' + slot.value + '.'
-  } catch { message.value = 'Не удалось сохранить партию. Проверьте доступ и свободное место в хранилище браузера.' }
+  } catch {
+    message.value = 'Не удалось сохранить партию. Проверьте доступ и свободное место в хранилище браузера.'
+  }
 }
+
 function load() {
   try {
     const saved = readSession(slot.value)
-    if (!saved) { refresh(); message.value = 'Слот пуст.'; return }
+    if (!saved) {
+      refresh();
+      message.value = 'Слот пуст.';
+      return
+    }
     const session = restoreSession(saved)
     store.commit('restoreSession', session)
     emit('loaded', saved.camera)
     message.value = 'Загружен слот ' + slot.value + '.'
-  } catch { message.value = 'Не удалось загрузить сохранение.' }
+  } catch {
+    message.value = 'Не удалось загрузить сохранение.'
+  }
 }
+
 refresh()
 onMounted(() => window.addEventListener('storage', refresh))
 onUnmounted(() => window.removeEventListener('storage', refresh))
 </script>
 
 <style scoped>
-.slots { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 1rem 0; }
-label { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-select { max-width: 100%; }
+.slots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem;
+  margin: 1rem 0;
+}
+
+label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: center;
+}
+
+select {
+  max-width: 100%;
+}
 </style>

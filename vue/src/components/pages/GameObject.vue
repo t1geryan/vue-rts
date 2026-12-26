@@ -24,18 +24,20 @@
         :scale="scale"
         :color="groupColor(object.group)"
     />
-    <g v-if="!remembered && (health || selected)" pointer-events="none" :transform="`translate(${center.x - 30} ${labelY - 5})`">
+    <g v-if="!remembered && (health || selected)" pointer-events="none"
+       :transform="`translate(${center.x - 30} ${labelY - 5})`">
       <title v-if="!remembered">{{ object.health }}/{{ object.maxHealth }} HP</title>
-      <rect width="60" height="7" rx="2" fill="#1e2426" />
-      <rect x="1" y="1" :width="58 * object.health / object.maxHealth" height="5" rx="1" :fill="groupColor(object.group)" />
-      <rect x="1" y="1" width="58" height="5" rx="1" fill="url(#hp-gloss)" />
+      <rect width="60" height="7" rx="2" fill="#1e2426"/>
+      <rect x="1" y="1" :width="58 * object.health / object.maxHealth" height="5" rx="1"
+            :fill="groupColor(object.group)"/>
+      <rect x="1" y="1" width="58" height="5" rx="1" fill="url(#hp-gloss)"/>
     </g>
     <g v-if="!remembered && object.kind === 'warehouse'" class="warehouse-stock" pointer-events="none"
-        :transform="`translate(${center.x - stockWidth / 2} ${labelY + 4})`">
-      <rect :width="stockWidth" height="19" rx="4" fill="#18271e" fill-opacity="0.9" />
+       :transform="`translate(${center.x - stockWidth / 2} ${labelY + 4})`">
+      <rect :width="stockWidth" height="19" rx="4" fill="#18271e" fill-opacity="0.9"/>
       <g v-for="(type, index) in resourceTypes" :key="type" :transform="`translate(${index * slotWidth} 0)`">
         <title>{{ resourceNames[type] }} · {{ object.stock[type] }}</title>
-        <GameModel :model="type" :x="9" :y="14" :scale="0.4" />
+        <GameModel :model="type" :x="9" :y="14" :scale="0.4"/>
         <text x="19" y="13.5" font-size="11" fill="#ffe08a">{{ object.stock[type] }}</text>
       </g>
     </g>
@@ -43,13 +45,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import {computed} from 'vue'
 import GameModel from './GameModel.vue'
-import { buildingNames, objectCorners, type Building } from '@/game/occupancy'
-import { resourceNames, resourceTypes } from '@/game/resources'
-import { groupColor } from '@/game/groups'
-import { tileWidth, worldToScreen } from '@/game/map'
-import type { BuildingView } from '@/game/facing'
+import {type Building, buildingNames, objectCorners} from '@/game/occupancy'
+import {resourceTypes} from '@/game/resources'
+import {groupColor} from '@/game/groups'
+import {tileWidth, worldToScreen} from '@/game/map'
+import type {BuildingView} from '@/game/facing'
 
 const props = withDefaults(defineProps<{
   remembered?: boolean
@@ -57,15 +59,15 @@ const props = withDefaults(defineProps<{
   health: boolean
   selected?: boolean
   view?: BuildingView
-}>(), { view: '0' })
+}>(), {view: '0'})
 const emit = defineEmits<{ select: []; target: [queue: boolean] }>()
 const corners = computed(() => objectCorners(props.object))
 const points = computed(() => corners.value.map(point => `${point.x},${point.y}`).join(' '))
 const center = computed(() => worldToScreen(props.object.x, props.object.y))
 const scale = computed(() => props.object.size * tileWidth / (props.object.kind === 'building' ? 84 : 82))
-const roofHeight = { building: 55.05, warehouse: 41.1, market: 43.5 }
+const roofHeight = {building: 55.05, warehouse: 41.1, market: 43.5}
 const labelY = computed(() => center.value.y - roofHeight[props.object.kind] * scale.value
-  - (props.object.kind === 'warehouse' ? 28 : 8))
+    - (props.object.kind === 'warehouse' ? 28 : 8))
 const slotWidth = computed(() => {
   if (props.object.kind !== 'warehouse') return 0
   const maxAmount = Math.max(...Object.values(props.object.stock))

@@ -1,56 +1,69 @@
 <template>
   <button class="frame shortcut toggle" aria-label="Мини-карта" :aria-expanded="expanded" @click="expanded = !expanded">
-    <HudIcon name="map" />
+    <HudIcon name="map"/>
   </button>
   <aside class="frame mini" :class="{ expanded }">
     <header>
-      <HudIcon name="map" />
+      <HudIcon name="map"/>
       <h2>{{ store.state.game.scenario.name }}</h2>
       <button class="plain" @click="emit('reset')" title="Вернуть камеру в центр" aria-label="Вернуть камеру в центр">
-        <HudIcon name="target" />
+        <HudIcon name="target"/>
       </button>
     </header>
     <svg class="overview" :viewBox="[-world.width / 2, -world.height / 2, world.width, world.height].join(' ')"
          preserveAspectRatio="none" @pointerdown="pan" @pointermove="drag"
          role="img" aria-label="Мини-карта местности">
       <g :transform="inverse">
-        <path :d="waterPath" fill="#579daf" />
+        <path :d="waterPath" fill="#579daf"/>
       </g>
       <rect v-for="bridge in activeMap?.bridges" :key="bridge.y" :x="bridge.x - 2 * gridSize" :y="bridge.y - gridSize"
-            :width="4 * gridSize" :height="2 * gridSize" fill="#cfaa71" />
-      <g :transform="inverse" pointer-events="none"><path :d="fog[0]" fill="#1b2530"/><path :d="fog[1]" fill="#141e27" opacity=".58"/></g>
+            :width="4 * gridSize" :height="2 * gridSize" fill="#cfaa71"/>
+      <g :transform="inverse" pointer-events="none">
+        <path :d="fog[0]" fill="#1b2530"/>
+        <path :d="fog[1]" fill="#141e27" opacity=".58"/>
+      </g>
       <g v-for="{ item: object, remembered } in objects" :key="object.id" :opacity="remembered ? .5 : 1">
-        <circle v-if="object.kind === 'resource'" :cx="object.x" :cy="object.y" :r="dot * 0.6" fill="#ece1c7" />
+        <circle v-if="object.kind === 'resource'" :cx="object.x" :cy="object.y" :r="dot * 0.6" fill="#ece1c7"/>
         <rect v-else :x="object.x - dot" :y="object.y - dot" :width="dot * 2" :height="dot * 2"
-              stroke="#1b2a25" :stroke-width="dot / 4" :fill="groupColor(object.group)" />
+              stroke="#1b2a25" :stroke-width="dot / 4" :fill="groupColor(object.group)"/>
       </g>
       <circle v-for="{ item: unit } in units" :key="unit.id" :cx="unit.x" :cy="unit.y" :r="dot * .7"
-              :fill="groupColor(unit.group)" :stroke="unit.selected ? '#fff' : '#18222d'" :stroke-width="dot / 5" />
-      <polygon :points="visible" fill="#fff5c01a" stroke="#fff9dc" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+              :fill="groupColor(unit.group)" :stroke="unit.selected ? '#fff' : '#18222d'" :stroke-width="dot / 5"/>
+      <polygon :points="visible" fill="#fff5c01a" stroke="#fff9dc" stroke-width="1.5"
+               vector-effect="non-scaling-stroke"/>
     </svg>
   </aside>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { useStore } from 'vuex'
-import type { MapEntity } from '@/game/vision'
-import { activeMap, gridSize, screenToWorld, world, worldToScreen } from '@/game/map'
-import { waterPath } from '@/game/terrain'
-import { groupColor } from '@/game/groups'
+import {computed, ref} from 'vue'
+import {useStore} from 'vuex'
+import type {MapEntity} from '@/game/vision'
+import {activeMap, gridSize, screenToWorld, world, worldToScreen} from '@/game/map'
+import {waterPath} from '@/game/terrain'
+import {groupColor} from '@/game/groups'
 import HudIcon from './HudIcon.vue'
 
 const store = useStore()
-const props = defineProps<{ entities: MapEntity[]; fog: string[]; x: number; y: number; width: number; height: number }>()
+const props = defineProps<{
+  entities: MapEntity[];
+  fog: string[];
+  x: number;
+  y: number;
+  width: number;
+  height: number
+}>()
 const emit = defineEmits<{ pan: [x: number, y: number]; reset: [] }>()
-const objects = computed(() => props.entities.filter((e): e is Extract<MapEntity, { kind: 'object' }> => e.kind === 'object'))
+const objects = computed(() => props.entities.filter((e): e is Extract<MapEntity, {
+  kind: 'object'
+}> => e.kind === 'object'))
 const units = computed(() => props.entities.filter((e): e is Extract<MapEntity, { kind: 'unit' }> => e.kind === 'unit'))
 const expanded = ref(false)
 const dot = computed(() => world.width / 60)
 const a = screenToWorld(1, 0)
 const b = screenToWorld(0, 1)
 const inverse = `matrix(${a.x} ${a.y} ${b.x} ${b.y} 0 0)`
-const visible = computed(() => [[-1,-1], [1,-1], [1,1], [-1,1]].map(([dx, dy]) => {
+const visible = computed(() => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([dx, dy]) => {
   const corner = screenToWorld(props.x + dx * props.width / 2, props.y + dy * props.height / 2)
   return corner.x + ',' + corner.y
 }).join(' '))
@@ -62,7 +75,7 @@ const pan = (event: PointerEvent) => {
   const rect = svg.getBoundingClientRect()
   const fraction = (n: number) => Math.min(1, Math.max(0, n)) - 0.5
   const p = worldToScreen(fraction((event.clientX - rect.left) / rect.width) * world.width,
-    fraction((event.clientY - rect.top) / rect.height) * world.height)
+      fraction((event.clientY - rect.top) / rect.height) * world.height)
   emit('pan', p.x, p.y)
 }
 const drag = (event: PointerEvent) => {
@@ -71,8 +84,16 @@ const drag = (event: PointerEvent) => {
 </script>
 
 <style scoped lang="scss">
-.mini, .toggle { position: absolute; bottom: var(--gutter); left: var(--gutter); }
-.toggle { display: none; }
+.mini, .toggle {
+  position: absolute;
+  bottom: var(--gutter);
+  left: var(--gutter);
+}
+
+.toggle {
+  display: none;
+}
+
 .mini {
   width: var(--dock);
   height: var(--dock);
@@ -80,10 +101,27 @@ const drag = (event: PointerEvent) => {
   display: grid;
   grid-template-rows: auto 1fr;
   gap: 6px;
-  header { display: flex; align-items: center; gap: 7px; color: var(--gold); }
-  h2 { font-size: 16px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; flex: 1; }
-  .hud-icon { width: 18px; }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--gold);
+  }
+
+  h2 {
+    font-size: 16px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    flex: 1;
+  }
+
+  .hud-icon {
+    width: 18px;
+  }
 }
+
 .overview {
   width: 100%;
   height: 100%;
@@ -96,13 +134,20 @@ const drag = (event: PointerEvent) => {
   background-size: 12.5% 12.5%;
   box-shadow: inset 0 0 18px #131c19b8;
 }
+
 @media (max-width: 1050px), (max-height: 550px) {
-  .toggle { display: flex; bottom: var(--tray-top); }
+  .toggle {
+    display: flex;
+    bottom: var(--tray-top);
+  }
   .mini {
     display: none;
     bottom: calc(var(--tray-top) + 45px);
     max-height: calc(100% - var(--tray-top) - 48px);
-    &.expanded { display: grid; }
+
+    &.expanded {
+      display: grid;
+    }
   }
 }
 </style>

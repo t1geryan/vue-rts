@@ -15,7 +15,8 @@
         @select-area="selectArea"
         @command="onCommand"
     >
-      <g v-for="entity in visibleEntities" :key="`${entity.kind}-${entity.item.id}`" :data-cursor="entity.remembered ? undefined : targetCursor(entity.item)"
+      <g v-for="entity in visibleEntities" :key="`${entity.kind}-${entity.item.id}`"
+         :data-cursor="entity.remembered ? undefined : targetCursor(entity.item)"
          :class="{ remembered: entity.remembered }">
         <GameObject
             v-if="entity.kind === 'object' && entity.item.kind !== 'resource'"
@@ -51,17 +52,17 @@
           pointer-events="none"
       />
     </GameMap>
-    <div class="shade" />
+    <div class="shade"/>
 
-    <DiplomacyHud :groups="groups" @open="dialog = 'diplomacy'" />
-    <ResourceStrip class="frame stock" :stock="stock" :aria-label="'Запасы · ' + groupName(playerGroup)" />
+    <DiplomacyHud :groups="groups" @open="dialog = 'diplomacy'"/>
+    <ResourceStrip class="frame stock" :stock="stock" :aria-label="'Запасы · ' + groupName(playerGroup)"/>
     <div class="controls">
       <button class="frame shortcut" :disabled="winners !== null" :aria-label="paused ? 'Продолжить' : 'Пауза'"
               :title="paused ? 'Продолжить (P)' : 'Пауза (P)'" @click="setPaused(!paused)">
-        <HudIcon :name="paused ? 'play' : 'pause'" />
+        <HudIcon :name="paused ? 'play' : 'pause'"/>
       </button>
       <button class="frame shortcut" aria-label="Настройки" title="Настройки (Esc)" @click="dialog = 'menu'">
-        <HudIcon name="settings" />
+        <HudIcon name="settings"/>
       </button>
     </div>
 
@@ -82,14 +83,15 @@
         @destroy="dialog = 'destroy'"
     />
     <BuildPanel :size="buildSize" :kind="buildKind" :color="groupColor(playerGroup)" :stock="stock"
-                @build="startBuilding" />
+                @build="startBuilding"/>
 
     <div v-if="paused && winners === null" class="frame pause">Пауза</div>
-    <GameMenu v-if="dialog === 'menu'" :scenario="store.state.game.scenario" :scenario-index="scenarioIndex" :camera="readCamera" @loaded="resumeSession" :victory="store.state.game.victory"
+    <GameMenu v-if="dialog === 'menu'" :scenario="store.state.game.scenario" :scenario-index="scenarioIndex"
+              :camera="readCamera" @loaded="resumeSession" :victory="store.state.game.victory"
               v-model:grid="grid" v-model:health="health" v-model:speed="speed" v-model:axes="axes"
-              @scenario="loadScenario" @close="dialog = null" />
+              @scenario="loadScenario" @close="dialog = null"/>
     <DiplomacyPanel v-else-if="dialog === 'diplomacy'" :groups="groups"
-                    @player-group="changePlayer" @close="dialog = null" />
+                    @player-group="changePlayer" @close="dialog = null"/>
     <GameDialog v-else-if="dialog === 'destroy'" title="Самоуничтожение" @close="dialog = null">
       <p>Уничтожить выбранных юнитов ({{ selectedUnits.length }})?</p>
       <div class="dialog-actions">
@@ -99,12 +101,16 @@
     </GameDialog>
     <GameDialog v-else-if="winners !== null" class="finished" title="Игра окончена" @close="dialog = 'menu'">
       <p v-if="winners.length">
-        {{ winners.length > 1 ? (store.state.game.victory.mode === 'economy' ? 'Победители' : 'Победил союз') : 'Победила нация' }}
+        {{
+          winners.length > 1 ? (store.state.game.victory.mode === 'economy' ? 'Победители' : 'Победил союз') : 'Победила нация'
+        }}
         {{ winners.map(groupName).join(', ') }}{{ winners.includes(playerGroup) ? ' — это вы!' : '' }}
       </p>
       <p v-else>Ничья.</p>
       <p>{{ objective(store.state.game.victory) }}</p>
-      <div class="stats-table"><GameStats /></div>
+      <div class="stats-table">
+        <GameStats/>
+      </div>
       <div class="dialog-actions">
         <button @click="dialog = 'menu'">Меню</button>
         <button class="gold" @click="loadScenario()">Сыграть ещё раз</button>
@@ -114,32 +120,32 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, toRaw, watch } from 'vue'
-import { fogPaths, knownEntities, inSight, type Sight } from '@/game/vision'
-import { objective, type VictoryRule } from '@/game/victory'
-import { scenarios } from '@/game/scenarios'
-import { useStore } from 'vuex'
+import {computed, onMounted, onUnmounted, ref, toRaw, watch} from 'vue'
+import {fogPaths, inSight, knownEntities, type Sight} from '@/game/vision'
+import {objective, type VictoryRule} from '@/game/victory'
+import {scenarios} from '@/game/scenarios'
+import {useStore} from 'vuex'
 import GameMap from '@/components/pages/GameMap.vue'
 import GameObject from '@/components/pages/GameObject.vue'
 import GameUnit from '@/components/pages/GameUnit.vue'
-import GamePanel, { type Order } from './GamePanel.vue'
+import GamePanel, {type Order} from './GamePanel.vue'
 import BuildPanel from './BuildPanel.vue'
 import HudIcon from './HudIcon.vue'
 import ResourceStrip from './ResourceStrip.vue'
-import type { Camera } from '@/game/session'
+import type {Camera} from '@/game/session'
 import GameMenu from './GameMenu.vue'
 import GameDialog from './GameDialog.vue'
 import GameResource from '@/components/pages/GameResource.vue'
-import type { Unit, UnitRole, MoveEvent, AttackEvent, AttackTarget } from '@/game/Unit'
-import { UNIT_RADIUS, canPlaceObject, objectCorners, snapObject, type Building, type MapObject } from '@/game/occupancy'
-import { world, worldToScreen, screenToWorld } from '@/game/map'
-import { groupColor, groupName } from '@/game/groups'
-import { isEnemy } from '@/game/diplomacy'
+import type {AttackEvent, AttackTarget, MoveEvent, Unit, UnitRole} from '@/game/Unit'
+import {type Building, canPlaceObject, type MapObject, objectCorners, snapObject, UNIT_RADIUS} from '@/game/occupancy'
+import {screenToWorld, world, worldToScreen} from '@/game/map'
+import {groupColor, groupName} from '@/game/groups'
+import {isEnemy} from '@/game/diplomacy'
 import DiplomacyHud from '@/components/pages/DiplomacyHud.vue'
 import GameStats from '@/components/pages/GameStats.vue'
 import DiplomacyPanel from '@/components/pages/DiplomacyPanel.vue'
-import { groupStores, totalStock, canAfford, buildingCost } from '@/game/economy'
-import { type GatherEvent } from '@/game/resources'
+import {buildingCost, canAfford, groupStores, totalStock} from '@/game/economy'
+import {type GatherEvent} from '@/game/resources'
 
 const store = useStore()
 const dialog = ref<'menu' | 'diplomacy' | 'destroy' | null>(null)
@@ -163,13 +169,13 @@ const winners = computed(() => store.state.game.winners as number[] | null)
 const playerGroup = computed(() => store.state.game.playerGroup as number)
 const nationCenter = () => {
   const first = units.value.find(item => item.group === playerGroup.value) ??
-    objects.value.find(item => item.kind !== 'resource' && item.group === playerGroup.value)
-  return first ? worldToScreen(first.x, first.y) : { x: 0, y: 0 }
+      objects.value.find(item => item.kind !== 'resource' && item.group === playerGroup.value)
+  return first ? worldToScreen(first.x, first.y) : {x: 0, y: 0}
 }
 const gameMap = ref<InstanceType<typeof GameMap> | null>(null)
 const startCenter = ref<{ x: number; y: number; zoom?: number }>(nationCenter())
 let restoredView: Camera | null = null
-const readCamera = () => gameMap.value?.camera() ?? { ...startCenter.value, zoom: 1 }
+const readCamera = () => gameMap.value?.camera() ?? {...startCenter.value, zoom: 1}
 const resumeSession = (camera: Camera) => {
   restoredView = camera
   mode.value = null
@@ -192,7 +198,7 @@ const selection = computed(() => units.value.filter(unit => unit.selected && inS
 // Чужой юнит виден в HUD, но не попадает в приказы и очереди игрока.
 const selectedUnits = computed(() => selection.value.filter(unit => unit.group === playerGroup.value))
 const selectedObject = computed(() => objects.value.find((object): object is Building =>
-  object.kind !== 'resource' && object.id === store.state.game.selectedObjectId && inSight(sight.value, object)))
+    object.kind !== 'resource' && object.id === store.state.game.selectedObjectId && inSight(sight.value, object)))
 
 const nextFrame = (delta: number) => {
   if (dialog.value || winners.value !== null || paused.value) return
@@ -232,7 +238,7 @@ const loadScenario = (index?: number, rule?: VictoryRule) => {
   mode.value = null
   buildSize.value = null
   store.commit('commandQueue/reset')
-  store.commit('game/loadScenario', rule && index !== undefined ? { index, rule } : index)
+  store.commit('game/loadScenario', rule && index !== undefined ? {index, rule} : index)
 }
 
 const onKeyDown = (event: KeyboardEvent) => {
@@ -281,20 +287,24 @@ const startBuilding = (size: number, kind: Building['kind']) => {
 }
 const pointer = ref<{ x: number; y: number } | null>(null)
 const ghost = computed(() => buildSize.value && pointer.value
-  ? { ...snapObject(pointer.value.x, pointer.value.y, buildSize.value), size: buildSize.value }
-  : null)
+    ? {...snapObject(pointer.value.x, pointer.value.y, buildSize.value), size: buildSize.value}
+    : null)
 const ghostPoints = computed(() => ghost.value
-  ? objectCorners(ghost.value).map(point => `${point.x},${point.y}`).join(' ')
-  : '')
+    ? objectCorners(ghost.value).map(point => `${point.x},${point.y}`).join(' ')
+    : '')
 const ghostValid = computed(() => !!ghost.value && inSight(sight.value, ghost.value, true) && canAfford(stock.value, buildingCost(ghost.value.size, buildKind.value)) && canPlaceObject(ghost.value, units.value, objects.value))
 
 const onPointerMove = (x: number, y: number) => {
-  if (buildSize.value) pointer.value = { x, y }
+  if (buildSize.value) pointer.value = {x, y}
 }
 
 const onBackgroundClick = (x: number, y: number, additive: boolean) => {
   if (buildSize.value) {
-    store.commit('game/placeBuilding', { ...snapObject(x, y, buildSize.value), size: buildSize.value, kind: buildKind.value })
+    store.commit('game/placeBuilding', {
+      ...snapObject(x, y, buildSize.value),
+      size: buildSize.value,
+      kind: buildKind.value
+    })
     return
   }
   if (mode.value === 'move') {
@@ -315,7 +325,7 @@ watch(selectedUnits, list => {
 })
 
 const selectUnit = (id: number, additive: boolean) => {
-  if (mode.value === 'attack') return attack({ kind: 'unit', id }, additive)
+  if (mode.value === 'attack') return attack({kind: 'unit', id}, additive)
   const unit = units.value.find(unit => unit.id === id)
   if (!unit) return
   if (!additive || unit.group !== playerGroup.value) return selectIds([id])
@@ -328,7 +338,7 @@ const selectUnit = (id: number, additive: boolean) => {
 }
 
 const selectObject = (id: number) => {
-  if (mode.value === 'attack') return attack({ kind: 'object', id }, false)
+  if (mode.value === 'attack') return attack({kind: 'object', id}, false)
   const object = objects.value.find(object => object.id === id)
   if (!object || object.kind === 'resource') return
   buildSize.value = null
@@ -337,7 +347,10 @@ const selectObject = (id: number) => {
 }
 
 const spawnUnit = (role: UnitRole) => {
-  if (selectedObject.value?.group === playerGroup.value) store.commit('game/spawnUnit', { objectId: selectedObject.value.id, role })
+  if (selectedObject.value?.group === playerGroup.value) store.commit('game/spawnUnit', {
+    objectId: selectedObject.value.id,
+    role
+  })
 }
 
 const stopSelected = () => {
@@ -360,8 +373,8 @@ const attack = (target: AttackTarget, queue: boolean) => {
     return
   }
   const place = target.kind === 'unit'
-    ? units.value.find(unit => unit.id === target.id)
-    : objects.value.find(object => object.id === target.id)
+      ? units.value.find(unit => unit.id === target.id)
+      : objects.value.find(object => object.id === target.id)
   if (!place || ('kind' in place && place.kind === 'resource')) return
   if (!isEnemy(store.state.game.alliances, playerGroup.value, place.group)) {
     if (mode.value === 'attack') return
@@ -377,7 +390,7 @@ const attack = (target: AttackTarget, queue: boolean) => {
   if (!ids.length) return
   store.commit('commandQueue/clear', ids)
   mode.value = null
-  store.commit('game/attack', { unitIds: ids, target })
+  store.commit('game/attack', {unitIds: ids, target})
 }
 
 const gather = (targetId: number) => {
@@ -387,12 +400,12 @@ const gather = (targetId: number) => {
   }
   const target = objects.value.find(object => object.id === targetId)
   const unitIds = selectedUnits.value
-    .filter(unit => unit.role === 'worker' && (target?.kind === 'resource' || unit.cargo))
-    .map(unit => unit.id)
+      .filter(unit => unit.role === 'worker' && (target?.kind === 'resource' || unit.cargo))
+      .map(unit => unit.id)
   if (!unitIds.length) return
   store.commit('commandQueue/clear', unitIds)
   mode.value = null
-  store.commit('game/gather', { unitIds, targetId })
+  store.commit('game/gather', {unitIds, targetId})
 }
 
 const selectArea = (left: number, top: number, right: number, bottom: number, additive: boolean) => {
@@ -400,7 +413,7 @@ const selectArea = (left: number, top: number, right: number, bottom: number, ad
     if (unit.group !== playerGroup.value) return false
     const point = worldToScreen(unit.x, unit.y)
     return point.x >= left && point.x <= right
-      && point.y - 10 >= top && point.y - 10 <= bottom
+        && point.y - 10 >= top && point.y - 10 <= bottom
   }).map(unit => unit.id)
   const previous = additive ? selectedUnits.value.map(unit => unit.id) : []
   selectIds([...new Set([...previous, ...ids])])
@@ -457,16 +470,23 @@ const onCommand = (x: number, y: number, queue: boolean) => {
 
 <style lang="scss" src="@/assets/hud.scss"></style>
 <style scoped lang="scss">
-.remembered { opacity: .6; filter: grayscale(.85); pointer-events: none; }
+.remembered {
+  opacity: .6;
+  filter: grayscale(.85);
+  pointer-events: none;
+}
+
 .rts {
   --tray: clamp(143px, 17dvh, 174px);
   --tray-top: calc(var(--tray) + var(--gutter) + 10px);
+
   .shade {
     position: absolute;
     inset: 0;
     pointer-events: none;
     background: radial-gradient(ellipse at 50% 45%, transparent 42%, #142e2329 75%, #11212077);
   }
+
   .stock {
     position: absolute;
     top: var(--gutter);
@@ -475,7 +495,15 @@ const onCommand = (x: number, y: number, queue: boolean) => {
     padding: 6px 10px;
     font-size: 16px;
   }
-  .controls { position: absolute; top: var(--gutter); right: var(--gutter); display: flex; gap: 10px; }
+
+  .controls {
+    position: absolute;
+    top: var(--gutter);
+    right: var(--gutter);
+    display: flex;
+    gap: 10px;
+  }
+
   .pause {
     position: absolute;
     top: 21%;
@@ -486,20 +514,52 @@ const onCommand = (x: number, y: number, queue: boolean) => {
     color: var(--gold);
     pointer-events: none;
   }
-  .finished { width: min(840px, 94vw); }
-  .stats-table { margin-top: 16px; overflow-x: auto; }
-  .dialog-actions { margin-top: 22px; display: flex; justify-content: center; gap: 12px; }
+
+  .finished {
+    width: min(840px, 94vw);
+  }
+
+  .stats-table {
+    margin-top: 16px;
+    overflow-x: auto;
+  }
+
+  .dialog-actions {
+    margin-top: 22px;
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+  }
 }
+
 @media (max-width: 950px) {
-  .rts .stock { left: 57%; padding: 5px 6px; font-size: 14px; }
+  .rts .stock {
+    left: 57%;
+    padding: 5px 6px;
+    font-size: 14px;
+  }
 }
+
 @media (max-width: 760px), (max-height: 550px) {
-  .rts { --tray: clamp(130px, 22dvh, 165px); }
-  .rts:has(.trading) { --tray: 226px; }
-  .rts:has(.recruiting) { --tray: 148px; }
-  .rts .stock { left: 52%; font-size: 13px; }
+  .rts {
+    --tray: clamp(130px, 22dvh, 165px);
+  }
+  .rts:has(.trading) {
+    --tray: 226px;
+  }
+  .rts:has(.recruiting) {
+    --tray: 148px;
+  }
+  .rts .stock {
+    left: 52%;
+    font-size: 13px;
+  }
 }
+
 @media (max-width: 560px) {
-  .rts .stock { top: 56px; left: 50%; }
+  .rts .stock {
+    top: 56px;
+    left: 50%;
+  }
 }
 </style>
