@@ -46,9 +46,7 @@ const approach = <Target extends MapObject>(
   state: GatheringState, unit: Unit, job: GatherEvent, targets: Target[], delta: number,
 ) => {
   if (state.events.some(event => event.unitId === unit.id)) {
-    if (targets.some(target => target.id === job.destinationId)) {
-      return
-    }
+    if (targets.some(target => target.id === job.destinationId)) return
     // The source was depleted or the warehouse was destroyed on the way.
     stopMoving(state, unit.id)
     job.retry = 0
@@ -59,29 +57,19 @@ const approach = <Target extends MapObject>(
     job.retry = 0
     return nearby
   }
-  if (!targets.length) {
-    return
-  }
+  if (!targets.length) return
 
   job.retry -= delta
-  if (job.retry > 0) {
-    return
-  }
+  if (job.retry > 0) return
   job.retry = 1
   const reserved = state.events.map(event => ({ x: event.x, y: event.y, radius: UNIT_RADIUS }))
   for (const target of targets) {
     for (const point of workPoints(target, unit)) {
       const { x, y } = point
-      if (Math.abs(x) > world.width / 2 || Math.abs(y) > world.height / 2 || getTerrain(x, y) !== unit.terrain) {
-        continue
-      }
-      if (!canOccupy(x, y, UNIT_RADIUS, state.units, state.objects, [unit.id], reserved)) {
-        continue
-      }
+      if (Math.abs(x) > world.width / 2 || Math.abs(y) > world.height / 2 || getTerrain(x, y) !== unit.terrain) continue
+      if (!canOccupy(x, y, UNIT_RADIUS, state.units, state.objects, [unit.id], reserved)) continue
       const path = findPath(unit, point, state.objects, unit.terrain)
-      if (!path) {
-        continue
-      }
+      if (!path) continue
       job.destinationId = target.id
       state.events.push({ unitId: unit.id, ...point, waypoints: path })
       return
@@ -95,9 +83,7 @@ const findSource = (state: GatheringState, id: number | null) =>
 export const updateGathering = (state: GatheringState, delta: number) => {
   state.gathering = state.gathering.filter(job => {
     const unit = state.units.find(unit => unit.id === job.unitId)
-    if (!unit) {
-      return false
-    }
+    if (!unit) return false
     const source = findSource(state, job.sourceId)
     const cargo = unit.cargo
     let load = cargo ? stockAmount(cargo) : 0
@@ -110,11 +96,9 @@ export const updateGathering = (state: GatheringState, delta: number) => {
         .sort((a, b) => distance(unit.x, unit.y, a) - distance(unit.x, unit.y, b))
       const requested = warehouses.find(warehouse => warehouse.id === job.warehouseId)
       const warehouse = approach(state, unit, job, requested ? [requested] : warehouses, delta)
-      if (!warehouse) {
-        return true
-      }
+      if (!warehouse) return true
 
-      resourceTypes.forEach(type => { warehouse.stock[type] += cargo[type] })
+      for (const type of resourceTypes) warehouse.stock[type] += cargo[type]
       unit.cargo = null
       return !!source
     }
@@ -137,12 +121,8 @@ export const updateGathering = (state: GatheringState, delta: number) => {
       statsOf(state.stats, unit.group).gathered[source.resource]++
       source.remaining--
     }
-    if (!source.remaining) {
-      state.objects = state.objects.filter(object => object.id !== source.id)
-    }
-    if (!source.remaining || load === WORKER_CAPACITY) {
-      job.elapsed = null
-    }
+    if (!source.remaining) state.objects = state.objects.filter(object => object.id !== source.id)
+    if (!source.remaining || load === WORKER_CAPACITY) job.elapsed = null
     return true
   })
 }

@@ -1,6 +1,6 @@
 <template>
   <ul class="resource-strip">
-    <li class="resource-strip__item" v-for="type in resourceTypes" :key="type" :title="resourceNames[type]" :aria-label="resourceNames[type] + ' ' + stock[type]">
+    <li v-for="type in resourceTypes" :key="type" :title="resourceNames[type]" :aria-label="resourceNames[type] + ' ' + stock[type]">
       <svg v-if="type === 'forest'" class="hud-model" viewBox="0 0 36 36" aria-hidden="true">
         <g v-for="(offset, i) in ['1 12', '13 14', '6 4']" :key="i" :transform="'translate(' + offset + ')'">
           <path d="M1 11 14 2l6 2 2 7-13 9Z" fill="#89492c" />
@@ -24,28 +24,22 @@ defineProps<{ stock: ResourceStock }>()
 </script>
 
 <style scoped lang="scss">
-@use '@/assets/styles/variables' as ui;
-
 .resource-strip {
   display: flex;
-  align-items: center;
   padding: 0;
   list-style: none;
+  align-items: center;
   font-variant-numeric: tabular-nums;
 
-  &__item {
-    @include ui.row(0.28em);
-    padding: 0 0.58em;
+  li {
+    display: flex;
+    align-items: center;
+    gap: .28em;
+    padding: 0 .58em;
     font-weight: 700;
     line-height: 1;
-
-    & + & {
-      border-left: ui.$rule;
-    }
   }
-
-  svg {
-    @include ui.square(2em);
-  }
+  li + li { border-left: 1px solid var(--rule); }
+  svg { width: 2em; height: 2em; }
 }
 </style>

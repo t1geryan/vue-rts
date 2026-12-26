@@ -9,7 +9,7 @@ type SavedGame = Omit<GameState, 'vision'> & { vision: Record<number, SavedSight
 type Save = { version: 2; savedAt: string; camera: Camera; game: SavedGame; queue: QueueState }
 const key = (slot: number) => 'vue-rts.session.v2.' + slot
 
-export const saveSession = (slot: number, game: GameState, queue: QueueState, camera: Camera) => {
+export function saveSession(slot: number, game: GameState, queue: QueueState, camera: Camera) {
   const vision = Object.fromEntries(Object.entries(game.vision).map(([group, sight]) => [
     group, { sources: sight.sources, tiles: Array.from(sight.tiles), memory: Array.from(sight.memory.entries()) },
   ]))
@@ -17,19 +17,17 @@ export const saveSession = (slot: number, game: GameState, queue: QueueState, ca
   localStorage.setItem(key(slot), JSON.stringify(save))
 }
 
-export const readSession = (slot: number): Save | null => {
+export function readSession(slot: number): Save | null {
   const json = localStorage.getItem(key(slot))
-  if (json === null) {
-    return null
-  }
+  if (json === null) return null
   const save = JSON.parse(json) as Save
   if (save.version !== 2 || !save.game?.scenario?.name || !save.queue?.byUnit ||
-    !save.game.stats || !save.game.vision?.[save.game.playerGroup] ||
-    !Number.isFinite(save.camera?.zoom)) throw new Error('Некорректное сохранение')
+      !save.game.stats || !save.game.vision?.[save.game.playerGroup] ||
+      !Number.isFinite(save.camera?.zoom)) throw new Error('Некорректное сохранение')
   return save
 }
 
-export const restoreSession = (save: Save) => {
+export function restoreSession(save: Save) {
   const vision = Object.fromEntries(Object.entries(save.game.vision).map(([group, sight]) => [
     group, { sources: sight.sources, tiles: Uint8Array.from(sight.tiles), memory: new Map(sight.memory) },
   ]))

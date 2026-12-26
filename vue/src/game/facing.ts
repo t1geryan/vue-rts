@@ -7,9 +7,7 @@ export type BuildingView = '0' | '90' | '180' | '270'
 
 // SVG Y increases downwards, so the angles run clockwise on the screen.
 export const facingFromStep = (dx: number, dy: number): UnitFacing | undefined => {
-  if (Math.hypot(dx, dy) < 0.000001) {
-    return
-  }
+  if (Math.hypot(dx, dy) < 0.000001) return
   const octant = Math.round(Math.atan2(dy, dx) / (Math.PI / 4))
   return compass[(octant + 8) % 8]
 }

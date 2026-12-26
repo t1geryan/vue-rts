@@ -1,31 +1,32 @@
 <template>
-  <button class="frame shortcut mini-map-toggle" aria-label="Мини-карта" :aria-expanded="expanded" @click="() => expanded = !expanded">
+  <button class="frame shortcut toggle" aria-label="Мини-карта" :aria-expanded="expanded" @click="expanded = !expanded">
     <HudIcon name="map" />
   </button>
-  <aside class="frame mini-map" :class="{ 'mini-map--expanded': expanded }">
+  <aside class="frame mini" :class="{ expanded }">
     <header>
       <HudIcon name="map" />
-      <h2>{{ scenarioName }}</h2>
-      <button class="plain" @click="() => emit('reset')" title="Вернуть камеру в центр" aria-label="Вернуть камеру в центр">
+      <h2>{{ store.state.game.scenario.name }}</h2>
+      <button class="plain" @click="emit('reset')" title="Вернуть камеру в центр" aria-label="Вернуть камеру в центр">
         <HudIcon name="target" />
       </button>
     </header>
-    <svg class="mini-map__overview" :viewBox="viewBox"
-      preserveAspectRatio="none" @pointerdown="(event) => pan(event)" @pointermove="(event) => drag(event)"
-      role="img" aria-label="Мини-карта местности">
+    <svg class="overview" :viewBox="[-world.width / 2, -world.height / 2, world.width, world.height].join(' ')"
+         preserveAspectRatio="none" @pointerdown="pan" @pointermove="drag"
+         role="img" aria-label="Мини-карта местности">
       <g :transform="inverse">
-        <path class="mini-map__water" :d="waterPath" />
+        <path :d="waterPath" fill="#579daf" />
       </g>
-      <rect class="mini-map__bridge" v-for="bridge in activeMap?.bridges" :key="bridge.y" :x="bridge.x - 2 * gridSize" :y="bridge.y - gridSize"
-        :width="4 * gridSize" :height="2 * gridSize" />
-      <g :transform="inverse" pointer-events="none"><path class="mini-map__fog-unknown" :d="fog[0]"/><path class="mini-map__fog-explored" :d="fog[1]"/></g>
+      <rect v-for="bridge in activeMap?.bridges" :key="bridge.y" :x="bridge.x - 2 * gridSize" :y="bridge.y - gridSize"
+            :width="4 * gridSize" :height="2 * gridSize" fill="#cfaa71" />
+      <g :transform="inverse" pointer-events="none"><path :d="fog[0]" fill="#1b2530"/><path :d="fog[1]" fill="#141e27" opacity=".58"/></g>
       <g v-for="{ item: object, remembered } in objects" :key="object.id" :opacity="remembered ? .5 : 1">
-        <circle class="mini-map__resource" v-if="object.kind === 'resource'" :cx="object.x" :cy="object.y" :r="dot * 0.6" />
-        <rect class="mini-map__building" v-else :x="object.x - dot" :y="object.y - dot" :width="dot * 2" :height="dot * 2" :stroke-width="dot / 4" :fill="groupColor(object.group)" />
+        <circle v-if="object.kind === 'resource'" :cx="object.x" :cy="object.y" :r="dot * 0.6" fill="#ece1c7" />
+        <rect v-else :x="object.x - dot" :y="object.y - dot" :width="dot * 2" :height="dot * 2"
+              stroke="#1b2a25" :stroke-width="dot / 4" :fill="groupColor(object.group)" />
       </g>
-      <circle class="mini-map__unit" :class="{ 'mini-map__unit--selected': unit.selected }" v-for="{ item: unit } in units" :key="unit.id" :cx="unit.x" :cy="unit.y" :r="dot * .7"
-        :fill="groupColor(unit.group)" :stroke-width="dot / 5" />
-      <polygon class="mini-map__camera" :points="visible" />
+      <circle v-for="{ item: unit } in units" :key="unit.id" :cx="unit.x" :cy="unit.y" :r="dot * .7"
+              :fill="groupColor(unit.group)" :stroke="unit.selected ? '#fff' : '#18222d'" :stroke-width="dot / 5" />
+      <polygon :points="visible" fill="#fff5c01a" stroke="#fff9dc" stroke-width="1.5" vector-effect="non-scaling-stroke" />
     </svg>
   </aside>
 </template>
@@ -40,149 +41,68 @@ import { groupColor } from '@/game/groups'
 import HudIcon from './HudIcon.vue'
 
 const store = useStore()
-const scenarioName = computed(() => store.state.game.scenario.name)
 const props = defineProps<{ entities: MapEntity[]; fog: string[]; x: number; y: number; width: number; height: number }>()
 const emit = defineEmits<{ pan: [x: number, y: number]; reset: [] }>()
 const objects = computed(() => props.entities.filter((e): e is Extract<MapEntity, { kind: 'object' }> => e.kind === 'object'))
 const units = computed(() => props.entities.filter((e): e is Extract<MapEntity, { kind: 'unit' }> => e.kind === 'unit'))
 const expanded = ref(false)
-const viewBox = computed(() => [-world.width / 2, -world.height / 2, world.width, world.height].join(' '))
 const dot = computed(() => world.width / 60)
 const a = screenToWorld(1, 0)
 const b = screenToWorld(0, 1)
 const inverse = `matrix(${a.x} ${a.y} ${b.x} ${b.y} 0 0)`
-const visible = computed(() => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([dx, dy]) => {
+const visible = computed(() => [[-1,-1], [1,-1], [1,1], [-1,1]].map(([dx, dy]) => {
   const corner = screenToWorld(props.x + dx * props.width / 2, props.y + dy * props.height / 2)
   return corner.x + ',' + corner.y
 }).join(' '))
 
 const pan = (event: PointerEvent) => {
   const svg = event.currentTarget as SVGSVGElement
-  if (event.button !== 0 && !svg.hasPointerCapture(event.pointerId)) {
-    return
-  }
-  if (event.type === 'pointerdown') {
-    svg.setPointerCapture(event.pointerId)
-  }
+  if (event.button !== 0 && !svg.hasPointerCapture(event.pointerId)) return
+  if (event.type === 'pointerdown') svg.setPointerCapture(event.pointerId)
   const rect = svg.getBoundingClientRect()
   const fraction = (n: number) => Math.min(1, Math.max(0, n)) - 0.5
   const p = worldToScreen(fraction((event.clientX - rect.left) / rect.width) * world.width,
     fraction((event.clientY - rect.top) / rect.height) * world.height)
   emit('pan', p.x, p.y)
 }
-
 const drag = (event: PointerEvent) => {
-  if ((event.currentTarget as SVGSVGElement).hasPointerCapture(event.pointerId)) {
-    pan(event)
-  }
+  if ((event.currentTarget as SVGSVGElement).hasPointerCapture(event.pointerId)) pan(event)
 }
 </script>
 
 <style scoped lang="scss">
-@use '@/assets/styles/variables' as ui;
-
-.mini-map,
-.mini-map-toggle {
-  position: absolute;
-  bottom: var(--gutter);
-  left: var(--gutter);
-}
-
-.mini-map-toggle {
-  display: none;
-
-  @include ui.collapsed-minimap {
-    display: flex;
-    bottom: var(--tray-top);
-  }
-}
-
-.mini-map {
-  @include ui.square(var(--dock));
+.mini, .toggle { position: absolute; bottom: var(--gutter); left: var(--gutter); }
+.toggle { display: none; }
+.mini {
+  width: var(--dock);
+  height: var(--dock);
+  padding: 8px 11px 11px;
   display: grid;
   grid-template-rows: auto 1fr;
   gap: 6px;
-  padding: 8px 11px 11px;
-
-  header {
-    @include ui.row(7px);
-    color: ui.$gold;
-  }
-
-  h2 {
-    flex: 1;
-    font-size: 16px;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  .hud-icon {
-    width: 18px;
-  }
-
-  &__overview {
-    @include ui.square(100%);
-    min-height: 0;
-    touch-action: none;
-    cursor: crosshair;
-    border: 1px solid #857655;
-    background-color: #52724e;
-    background-image:
-      linear-gradient(90deg, #d6dea015 1px, transparent 1px),
-      linear-gradient(#d6dea015 1px, transparent 1px);
-    background-size: 12.5% 12.5%;
-    box-shadow: inset 0 0 18px #131c19b8;
-  }
-
-  &__water {
-    fill: #579daf;
-  }
-
-  &__bridge {
-    fill: #cfaa71;
-  }
-
-  &__fog-unknown {
-    fill: ui.$color-fog-unknown;
-  }
-
-  &__fog-explored {
-    fill: ui.$color-fog-explored;
-    opacity: ui.$fog-opacity;
-  }
-
-  &__resource {
-    fill: #ece1c7;
-  }
-
-  &__building {
-    stroke: #1b2a25;
-  }
-
-  &__unit {
-    stroke: #18222d;
-
-    &--selected {
-      stroke: #fff;
-    }
-  }
-
-  &__camera {
-    fill: #fff5c01a;
-    stroke: #fff9dc;
-    stroke-width: 1.5;
-    vector-effect: non-scaling-stroke;
-  }
-
-  @include ui.collapsed-minimap {
+  header { display: flex; align-items: center; gap: 7px; color: var(--gold); }
+  h2 { font-size: 16px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; flex: 1; }
+  .hud-icon { width: 18px; }
+}
+.overview {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  touch-action: none;
+  cursor: crosshair;
+  border: 1px solid #857655;
+  background-color: #52724e;
+  background-image: linear-gradient(90deg, #d6dea015 1px, transparent 1px), linear-gradient(#d6dea015 1px, transparent 1px);
+  background-size: 12.5% 12.5%;
+  box-shadow: inset 0 0 18px #131c19b8;
+}
+@media (max-width: 1050px), (max-height: 550px) {
+  .toggle { display: flex; bottom: var(--tray-top); }
+  .mini {
     display: none;
     bottom: calc(var(--tray-top) + 45px);
     max-height: calc(100% - var(--tray-top) - 48px);
-
-    &--expanded {
-      display: grid;
-    }
+    &.expanded { display: grid; }
   }
 }
 </style>

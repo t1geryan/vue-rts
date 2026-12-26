@@ -1,20 +1,20 @@
 <template>
   <g
-    class="resource"
-    :role="remembered ? 'img' : 'button'"
-    :aria-label="resourceNames[node.resource]"
-    :tabindex="remembered ? undefined : 0"
-    @click.stop="() => emit('select')"
-    @contextmenu.stop.prevent="() => emit('gather')"
-    @keydown.enter.stop.prevent="() => emit('gather')"
-    @keydown.space.stop.prevent="() => emit('gather')"
+      class="resource"
+      :role="remembered ? 'img' : 'button'"
+      :aria-label="resourceNames[node.resource]"
+      :tabindex="remembered ? undefined : 0"
+      @click.stop="emit('select')"
+      @contextmenu.stop.prevent="emit('gather')"
+      @keydown.enter.stop.prevent="emit('gather')"
+      @keydown.space.stop.prevent="emit('gather')"
   >
     <title v-if="!remembered">{{ resourceNames[node.resource] }}: {{ node.remaining }}</title>
-    <polygon class="resource__hit-area" :points="points" />
-    <ellipse class="resource__shadow" :cx="center.x" :cy="center.y + 2" rx="18" ry="7" />
+    <polygon :points="points" fill="transparent" />
+    <ellipse :cx="center.x" :cy="center.y + 2" rx="18" ry="7" fill="#132c27" opacity="0.25" />
     <GameModel :model="node.resource" :x="center.x" :y="center.y" />
-    <rect class="resource__label-background" v-if="!remembered" :x="center.x - labelWidth / 2" :y="center.y - 46" :width="labelWidth" height="14" rx="3" pointer-events="none" />
-    <text class="resource__label" v-if="!remembered" pointer-events="none" :x="center.x" :y="center.y - 35" text-anchor="middle">
+    <rect v-if="!remembered" :x="center.x - labelWidth / 2" :y="center.y - 46" :width="labelWidth" height="14" rx="3" fill="#15241dba" pointer-events="none" />
+    <text v-if="!remembered" pointer-events="none" :x="center.x" :y="center.y - 35" text-anchor="middle" fill="#fff" font-size="11">
       {{ node.remaining }}
     </text>
   </g>
@@ -36,26 +36,6 @@ const points = computed(() => objectCorners(props.node).map(point => `${point.x}
 
 <style scoped lang="scss">
 .resource {
-  &:focus:not(:focus-visible) {
-    outline: none;
-  }
-
-  &__hit-area {
-    fill: transparent;
-  }
-
-  &__shadow {
-    fill: #132c27;
-    opacity: 0.25;
-  }
-
-  &__label-background {
-    fill: #15241dba;
-  }
-
-  &__label {
-    fill: #fff;
-    font-size: 11px;
-  }
+  &:focus:not(:focus-visible) { outline: none; }
 }
 </style>

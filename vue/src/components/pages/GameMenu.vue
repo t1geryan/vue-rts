@@ -1,31 +1,31 @@
 <template>
-  <GameDialog class="game-menu" title="Меню игры" @close="() => emit('close')">
-    <nav class="game-menu__tabs">
-      <button v-for="name in tabs" :key="name" class="hud-button" :class="{ 'hud-button--active': tab === name }" @click="() => tab = name">{{ name }}</button>
+  <GameDialog title="Меню игры" @close="emit('close')">
+    <nav>
+      <button v-for="name in tabs" :key="name" :class="{ active: tab === name }" @click="tab = name">{{ name }}</button>
     </nav>
-    <section class="game-menu__section" v-if="tab === 'Настройки'">
-      <label class="game-menu__label">Скорость камеры
+    <section v-if="tab === 'Настройки'">
+      <label>Скорость камеры
         <input v-model.number="speed" type="range" min="200" max="1200" step="100">
         <output>{{ speed }}</output>
       </label>
-      <label class="game-menu__label"><input v-model="grid" type="checkbox"> Сетка карты</label>
-      <label class="game-menu__label"><input v-model="axes" type="checkbox"> Оси координат</label>
-      <label class="game-menu__label"><input v-model="health" type="checkbox"> Полосы здоровья</label>
+      <label><input v-model="grid" type="checkbox"> Сетка карты</label>
+      <label><input v-model="axes" type="checkbox"> Оси координат</label>
+      <label><input v-model="health" type="checkbox"> Полосы здоровья</label>
       <small>{{ scenario.name }} · {{ world.width / gridSize }} × {{ world.height / gridSize }} секций · Шаг сетки {{ gridSize }}</small>
     </section>
-    <section class="game-menu__section" v-else-if="tab === 'Сценарии'">
-      <label class="game-menu__label">Сценарий
+    <section v-else-if="tab === 'Сценарии'">
+      <label>Сценарий
         <select v-model="chosen">
           <option v-for="(item, i) in scenarios" :key="i" :value="i">{{ item.name }}</option>
         </select>
       </label>
       <p>{{ scenarios[chosen].description }}</p>
       <VictorySettings v-model="rule" />
-      <button class="gold" :disabled="!validRule(rule)" @click="() => emit('scenario', chosen, rule)">Запустить сценарий</button>
+      <button class="gold" :disabled="!validRule(rule)" @click="emit('scenario', chosen, rule)">Запустить сценарий</button>
     </section>
-    <SessionSlots v-else-if="tab === 'Сохранения'" :camera="camera" @loaded="(view) => emit('loaded', view)" />
-    <section class="game-menu__section" v-else>
-      <dl class="game-menu__help">
+    <SessionSlots v-else-if="tab === 'Сохранения'" :camera="camera" @loaded="view => emit('loaded', view)" />
+    <section v-else>
+      <dl>
         <template v-for="(detail, key) in help" :key="key">
           <dt><kbd>{{ key }}</kbd></dt>
           <dd>{{ detail }}</dd>
@@ -35,9 +35,9 @@
       <p>Выберите постройку справа внизу, затем нажмите ЛКМ на свободной земле. ПКМ отменяет строительство.</p>
       <RouterLink to="/example">Пример Vuex</RouterLink>
     </section>
-    <footer class="game-menu__footer">
+    <footer>
       <RouterLink class="menu-link" to="/editor"><HudIcon name="map" />Редактор карты</RouterLink>
-      <button @click="() => emit('close')">К игре</button>
+      <button @click="emit('close')">К игре</button>
     </footer>
   </GameDialog>
 </template>
@@ -77,54 +77,13 @@ const help = {
 </script>
 
 <style scoped lang="scss">
-@use '@/assets/styles/variables' as ui;
-
-.game-menu {
-  &__tabs,
-  &__label,
-  &__footer {
-    @include ui.row(8px);
-  }
-
-  &__tabs {
-    flex-wrap: wrap;
-
-    button {
-      flex: 1;
-      padding-inline: 5px;
-    }
-  }
-
-  &__section {
-    display: grid;
-    gap: 15px;
-    margin-block: 22px;
-  }
-
-  &__label {
-    cursor: pointer;
-
-    select,
-    input[type="range"] {
-      flex: 1;
-      min-width: 0;
-    }
-
-    input[type="checkbox"] {
-      @include ui.square(18px);
-    }
-  }
-
-  &__help {
-    display: grid;
-    grid-template-columns: max-content auto;
-    gap: 12px;
-  }
-
-  &__footer {
-    justify-content: space-between;
-    border-top: ui.$rule;
-    padding-top: 16px;
-  }
-}
+nav, footer, label { display: flex; align-items: center; gap: 8px; }
+nav { flex-wrap: wrap; }
+nav button { flex: 1; padding-inline: 5px; }
+section { display: grid; gap: 15px; margin-block: 22px; }
+section label { cursor: pointer; }
+select, input[type="range"] { flex: 1; min-width: 0; }
+input[type="checkbox"] { width: 18px; height: 18px; }
+dl { display: grid; grid-template-columns: max-content auto; gap: 12px; }
+footer { justify-content: space-between; border-top: 1px solid var(--rule); padding-top: 16px; }
 </style>

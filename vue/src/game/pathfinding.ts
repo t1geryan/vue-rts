@@ -16,9 +16,7 @@ export const findPath = (start: Point, target: Point, objects: MapObject[], terr
     return { object, left: x - dx, right: x + dx, top: y - dy, bottom: y + dy }
   })
   const clear = (from: Point, to: Point) => {
-    if (!valid(from) || !valid(to)) {
-      return false
-    }
+    if (!valid(from) || !valid(to)) return false
     const a = worldToScreen(from.x, from.y)
     const b = worldToScreen(to.x, to.y)
     const dx = b.x - a.x
@@ -26,9 +24,7 @@ export const findPath = (start: Point, target: Point, objects: MapObject[], terr
     const length = Math.hypot(dx, dy)
     for (let i = 1; i < Math.ceil(length / 8); i++) {
       const world = screenToWorld(a.x + dx * i * 8 / length, a.y + dy * i * 8 / length)
-      if (getTerrain(world.x, world.y) !== terrain) {
-        return false
-      }
+      if (getTerrain(world.x, world.y) !== terrain) return false
     }
     return obstacles.every(({ object, left, right, top, bottom }) =>
       (a.x < left && b.x < left) || (a.x > right && b.x > right) ||
@@ -41,13 +37,9 @@ export const findPath = (start: Point, target: Point, objects: MapObject[], terr
     return Math.hypot(to.x - from.x, to.y - from.y)
   }
 
-  if (clear(start, target)) {
-    return [target]
-  }
+  if (clear(start, target)) return [target]
 
-  if (activeMap.value) {
-    return findTilePath(activeMap.value.size, start, target, clear)
-  }
+  if (activeMap.value) return findTilePath(activeMap.value.size, start, target, clear)
 
   const axisX = worldToScreen(1, 0)
   const axisY = worldToScreen(0, 1)
@@ -55,12 +47,10 @@ export const findPath = (start: Point, target: Point, objects: MapObject[], terr
   const points: Point[] = [start, target]
   objects.forEach(object => {
     const offset = objectHalf(object) + gap
-      ;[[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => {
-        const point = { x: object.x + sx * offset, y: object.y + sy * offset }
-        if (valid(point)) {
-          points.push(point)
-        }
-      })
+    ;[[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => {
+      const point = { x: object.x + sx * offset, y: object.y + sy * offset }
+      if (valid(point)) points.push(point)
+    })
   })
 
   // Dijkstra on these few points chooses the shorter side of the obstacle.
@@ -70,18 +60,12 @@ export const findPath = (start: Point, target: Point, objects: MapObject[], terr
   for (let count = 0; count < points.length; count++) {
     let current = -1
     for (let i = 0; i < points.length; i++) {
-      if (!visited[i] && (current === -1 || distances[i] < distances[current])) {
-        current = i
-      }
+      if (!visited[i] && (current === -1 || distances[i] < distances[current])) current = i
     }
-    if (current === -1 || distances[current] === Infinity || current === 1) {
-      break
-    }
+    if (current === -1 || distances[current] === Infinity || current === 1) break
     visited[current] = true
     for (let next = 1; next < points.length; next++) {
-      if (visited[next] || !clear(points[current], points[next])) {
-        continue
-      }
+      if (visited[next] || !clear(points[current], points[next])) continue
       const total = distances[current] + distance(points[current], points[next])
       if (total < distances[next]) {
         distances[next] = total
@@ -89,9 +73,7 @@ export const findPath = (start: Point, target: Point, objects: MapObject[], terr
       }
     }
   }
-  if (previous[1] === -1) {
-    return null
-  }
+  if (previous[1] === -1) return null
   const path: Point[] = []
   for (let index = 1; index !== 0; index = previous[index]) {
     path.unshift(points[index])
@@ -100,7 +82,7 @@ export const findPath = (start: Point, target: Point, objects: MapObject[], terr
 }
 
 // Search adjacent tile centres when a custom shoreline or building blocks the direct path.
-const findTilePath = (size: number, start: Point, target: Point, clear: (a: Point, b: Point) => boolean): Point[] | null => {
+function findTilePath(size: number, start: Point, target: Point, clear: (a: Point, b: Point) => boolean): Point[] | null {
   const tile = (v: number) => Math.min(size - 1, Math.max(0, Math.floor(v / gridSize + size / 2)))
   const index = (p: Point) => tile(p.y) * size + tile(p.x)
   const center = (i: number) => ({
@@ -115,7 +97,7 @@ const findTilePath = (size: number, start: Point, target: Point, clear: (a: Poin
     const current = queue[head]
     const from = current === first ? start : center(current)
     if (Math.abs(current % size - last % size) <= 1 &&
-      Math.abs(Math.floor(current / size) - Math.floor(last / size)) <= 1 && clear(from, target)) {
+        Math.abs(Math.floor(current / size) - Math.floor(last / size)) <= 1 && clear(from, target)) {
       const path = [target]
       for (let i = current; i !== first; i = parent[i]) path.push(center(i))
       return path.reverse()
@@ -123,9 +105,7 @@ const findTilePath = (size: number, start: Point, target: Point, clear: (a: Poin
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const x = current % size + dx, y = Math.floor(current / size) + dy
       const next = y * size + x
-      if (x < 0 || y < 0 || x >= size || y >= size || parent[next] !== -1 || !clear(from, center(next))) {
-        continue
-      }
+      if (x < 0 || y < 0 || x >= size || y >= size || parent[next] !== -1 || !clear(from, center(next))) continue
       parent[next] = current
       queue.push(next)
     }

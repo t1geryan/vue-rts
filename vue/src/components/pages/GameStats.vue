@@ -1,5 +1,5 @@
 <template>
-  <table class="game-stats">
+  <table class="stats">
     <caption>Статистика игры</caption>
     <thead>
       <tr>
@@ -13,7 +13,7 @@
     <tbody>
       <tr v-for="(row, group) in stats" :key="group">
         <th scope="row">
-          <span class="game-stats__swatch" :style="{ background: groupColor(Number(group)) }" />
+          <span class="swatch" :style="{ background: groupColor(Number(group)) }" />
           {{ groupName(Number(group)) }}
         </th>
         <td v-for="(_, type) in resourceNames" :key="type">{{ row.gathered[type] }}</td>
@@ -37,39 +37,10 @@ const stats = computed(() => store.state.game.stats as Stats)
 </script>
 
 <style scoped lang="scss">
-@use '@/assets/styles/variables' as ui;
-
-.game-stats {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-
-  caption {
-    margin-bottom: 10px;
-    font: bold 18px ui.$title-font;
-    color: ui.$gold;
-  }
-
-  thead {
-    background: #10172177;
-  }
-
-  th,
-  td {
-    padding: 3px 8px;
-    border: ui.$rule;
-    text-align: center;
-  }
-
-  th[scope="row"] {
-    text-align: left;
-    white-space: nowrap;
-  }
-
-  &__swatch {
-    @include ui.square(10px);
-    display: inline-block;
-    border-radius: 50%;
-  }
-}
+.stats { width: 100%; border-collapse: collapse; font-size: 13px; }
+caption { margin-bottom: 10px; font: bold 18px var(--title); color: var(--gold); }
+thead { background: #10172177; }
+th, td { padding: 3px 8px; border: 1px solid var(--rule); text-align: center; }
+th[scope="row"] { text-align: left; white-space: nowrap; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
 </style>

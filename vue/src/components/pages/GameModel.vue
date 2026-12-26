@@ -1,12 +1,12 @@
 <template>
   <use
-    :href="href"
-    :x="x + bounds[0] * scale"
-    :y="y + bounds[1] * scale"
-    :width="bounds[2] * scale"
-    :height="bounds[3] * scale"
-    :style="{ color }"
-    aria-hidden="true"
+      :href="href"
+      :x="x + bounds[0] * scale"
+      :y="y + bounds[1] * scale"
+      :width="bounds[2] * scale"
+      :height="bounds[3] * scale"
+      :style="{ color }"
+      aria-hidden="true"
   />
 </template>
 

@@ -71,9 +71,7 @@ for (const { group, x, y } of sites) {
     deposit('gold', x + dx * 260, y + dy * 260, 35),
   )
 
-  if (!group) {
-    continue
-  }
+  if (!group) continue
   sandbox.units.push(
     { group, x: x + dx * 100, y: y + dy * 100 },
     { group, x: x - dx * 60, y: y + dy * 140, role: 'archer' },

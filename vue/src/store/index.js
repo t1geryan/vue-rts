@@ -1,6 +1,3 @@
-import { readDrafts, writeDraft, deleteDraft } from '@/game/editor'
-import { refreshScenarios, scenarios } from '@/game/scenarios'
-import { readSession, restoreSession, saveSession } from '@/game/session'
 import { activeMap } from '@/game/map'
 import { createStore } from 'vuex'
 import list from './list'
@@ -13,7 +10,7 @@ const MUTATIONS = {
 }
 
 export default createStore({
-  state() {
+  state () {
     return {
       count: 0
     }
@@ -24,7 +21,7 @@ export default createStore({
     // getList: (state) => [4, 3]
   },
   mutations: {
-    RESTORE_SESSION: (state, { game, queue }) => {
+    restoreSession(state, { game, queue }) {
       activeMap.value = game.scenario.map
       state.game = game
       state.commandQueue = queue
@@ -37,40 +34,6 @@ export default createStore({
     },
   },
   actions: {
-    readDrafts: () => readDrafts(),
-    writeDraft: (_, draft) => {
-      const drafts = writeDraft(draft)
-      refreshScenarios(drafts)
-      return drafts
-    },
-    deleteDraft: (_, id) => {
-      const drafts = deleteDraft(id)
-      refreshScenarios(drafts)
-      return drafts
-    },
-    launchDraft: ({ dispatch }, { id, drafts, rule }) => {
-      refreshScenarios(drafts)
-      const index = scenarios.findIndex(scenario => scenario.draftId === id)
-      if (index < 0) {
-        return false
-      }
-      return dispatch('game/loadScenario', { index, rule })
-        .then(() => true)
-    },
-    sessionLabels: () => [1, 2, 3].map(id => {
-      try {
-        const save = readSession(id)
-        return save ? save.game.scenario.name + ' · ' + new Date(save.savedAt).toLocaleString('ru-RU') : null
-      } catch {
-        return 'Недоступно'
-      }
-    }),
-    saveSession: ({ state }, { slot, camera }) => saveSession(slot, state.game, state.commandQueue, camera),
-    readSession: (_, slot) => {
-      const saved = readSession(slot)
-      return saved ? { ...restoreSession(saved), camera: saved.camera } : null
-    },
-    restoreSession: ({ commit }, session) => commit('RESTORE_SESSION', session),
     runIncrement: (store, value) => {
       store.commit(MUTATIONS.INCREMENT, value)
     },

@@ -5,11 +5,7 @@ export const validRule = (rule: VictoryRule) => Object.hasOwn(modeNames, rule.mo
   (rule.mode !== 'economy' || (Number.isSafeInteger(rule.goldTarget) && rule.goldTarget > 0))
 
 export const objective = (rule: VictoryRule) => {
-  if (rule.mode === 'units') {
-    return 'Уничтожить всех вражеских персонажей'
-  }
-  if (rule.mode === 'destruction') {
-    return 'Уничтожить всех вражеских персонажей и здания'
-  }
+  if (rule.mode === 'units') return 'Уничтожить всех вражеских персонажей'
+  if (rule.mode === 'destruction') return 'Уничтожить всех вражеских персонажей и здания'
   return 'Накопить ' + rule.goldTarget + ' золота в запасах нации'
 }

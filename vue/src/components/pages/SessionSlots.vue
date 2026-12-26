@@ -1,14 +1,14 @@
 <template>
-  <section class="session-slots" aria-label="Сохранения партии">
-    <label class="session-slots__label">Сохранения партии
-      <select class="session-slots__select" v-model.number="slot">
+  <section class="slots" aria-label="Сохранения партии">
+    <label>Сохранения партии
+      <select v-model.number="slot">
         <option v-for="(label, index) in labels" :key="index" :value="index + 1">
           Слот {{ index + 1 }} · {{ label ?? 'Пусто' }}
         </option>
       </select>
     </label>
-    <button type="button" @click="() => save()">Сохранить партию</button>
-    <button type="button" :disabled="!labels[slot - 1]" @click="() => load()">Загрузить партию</button>
+    <button type="button" @click="save">Сохранить партию</button>
+    <button type="button" :disabled="!labels[slot - 1]" @click="load">Загрузить партию</button>
     <span role="status">{{ message }}</span>
   </section>
 </template>
@@ -16,7 +16,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useStore } from 'vuex'
-import type { Camera } from '@/game/session'
+import { readSession, restoreSession, saveSession, type Camera } from '@/game/session'
 
 const props = defineProps<{ camera: () => Camera }>()
 const emit = defineEmits<{ loaded: [camera: Camera] }>()
@@ -25,73 +25,40 @@ const slot = ref(1)
 const labels = ref<(string | null)[]>([])
 const message = ref('')
 
-const refresh = () => Promise.resolve()
-  .then(() => store.dispatch('sessionLabels'))
-  .then((sessionLabels: (string | null)[]) => {
-    labels.value = sessionLabels
+function refresh() {
+  labels.value = [1, 2, 3].map(id => {
+    try {
+      const save = readSession(id)
+      return save ? save.game.scenario.name + ' · ' + new Date(save.savedAt).toLocaleString('ru-RU') : null
+    } catch { return 'Недоступно' }
   })
-
-const save = () => {
-  const id = slot.value
-  return refresh()
-    .then(() => {
-      if (labels.value[id - 1] && !window.confirm('Перезаписать слот ' + id + '?')) {
-        return
-      }
-      return Promise.resolve()
-        .then(() => store.dispatch('saveSession', { slot: id, camera: props.camera() }))
-        .then(() => refresh())
-        .then(() => {
-          message.value = 'Партия сохранена в слот ' + id + '.'
-        })
-    })
-    .catch(() => {
-      message.value = 'Не удалось сохранить партию. Проверьте доступ и свободное место в хранилище браузера.'
-    })
 }
-
-const load = () => {
-  const id = slot.value
-  return Promise.resolve()
-    .then(() => store.dispatch('readSession', id))
-    .then(saved => {
-      if (!saved) {
-        return refresh().then(() => {
-          message.value = 'Слот пуст.'
-        })
-      }
-      const { camera, game, queue } = saved
-      // The parent receives the restored camera before its queued vision watcher runs.
-      const restored = store.dispatch('restoreSession', { game, queue })
-      emit('loaded', camera)
-      return restored.then(() => {
-        message.value = 'Загружен слот ' + id + '.'
-      })
-    })
-    .catch(() => {
-      message.value = 'Не удалось загрузить сохранение.'
-    })
+function save() {
+  refresh()
+  if (labels.value[slot.value - 1] && !window.confirm('Перезаписать слот ' + slot.value + '?')) return
+  try {
+    saveSession(slot.value, store.state.game, store.state.commandQueue, props.camera())
+    refresh()
+    message.value = 'Партия сохранена в слот ' + slot.value + '.'
+  } catch { message.value = 'Не удалось сохранить партию. Проверьте доступ и свободное место в хранилище браузера.' }
+}
+function load() {
+  try {
+    const saved = readSession(slot.value)
+    if (!saved) { refresh(); message.value = 'Слот пуст.'; return }
+    const session = restoreSession(saved)
+    store.commit('restoreSession', session)
+    emit('loaded', saved.camera)
+    message.value = 'Загружен слот ' + slot.value + '.'
+  } catch { message.value = 'Не удалось загрузить сохранение.' }
 }
 refresh()
 onMounted(() => window.addEventListener('storage', refresh))
 onUnmounted(() => window.removeEventListener('storage', refresh))
 </script>
 
-<style scoped lang="scss">
-@use '@/assets/styles/variables' as ui;
-
-.session-slots {
-  @include ui.row(0.6rem);
-  flex-wrap: wrap;
-  margin: 1rem 0;
-
-  &__label {
-    @include ui.row(0.5rem);
-    flex-wrap: wrap;
-  }
-
-  &__select {
-    max-width: 100%;
-  }
-}
+<style scoped>
+.slots { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 1rem 0; }
+label { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+select { max-width: 100%; }
 </style>

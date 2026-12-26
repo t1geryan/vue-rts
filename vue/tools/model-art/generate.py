@@ -3,7 +3,6 @@ from argparse import ArgumentParser
 from json import dumps
 from math import hypot
 from pathlib import Path
-from subprocess import check_output
 
 SOURCE = Path(__file__).resolve().parent
 ASSETS = SOURCE.parents[1] / "src" / "assets" / "models"
@@ -493,12 +492,7 @@ def preview(path, catalog, symbols):
     def button(name, value, label, active):
         return f'<button type="button" data-{name}="{value}" aria-pressed="{str(active).lower()}">{label}</button>'
 
-    styles = check_output(
-        ['node', '-p', "require('sass-embedded').compile('preview.scss').css"],
-        cwd=SOURCE, encoding='utf8',
-    )
     page = (SOURCE / 'preview.template.html').read_text(encoding='utf8')
-    page = page.replace('@@STYLES@@', styles)
     page = page.replace('@@ATLAS@@', '<defs>\n' + '\n'.join(symbols) + '\n</defs>')
     page = page.replace('@@TEAM_BUTTONS@@', ''.join(
         button('color', color, f'<i style="background:{color}"></i>{index+1}', index == 0)

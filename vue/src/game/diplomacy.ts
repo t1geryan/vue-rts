@@ -37,16 +37,12 @@ export const decideAlliance = (world: World, from: number, target: number) => {
   }
 
   for (const voter of members) {
-    if (voter === from) {
-      continue
-    }
+    if (voter === from) continue
     const own = nationStrength(world, voter)
     // 1. Вне будущего блока есть враг сильнее — нужна защита, голос «за».
     const threat = aliveGroups(world).some(group => !members.includes(group)
       && isEnemy(world.alliances, voter, group) && nationStrength(world, group) > own)
-    if (threat) {
-      continue
-    }
+    if (threat) continue
     // 2. Участник сильнее другой стороны — голос «против».
     const other = theirs.includes(voter) ? from : target
     if (own > nationStrength(world, other)) {

@@ -65,14 +65,10 @@ const isInside = (point: Point, object: Footprint) => {
 
 // Screen distance between a segment (from, to) and the building footprint.
 export const distanceToObject = (from: Point, to: Point, object: Footprint) => {
-  if (isInside(from, object) || isInside(to, object)) {
-    return 0
-  }
+  if (isInside(from, object) || isInside(to, object)) return 0
   const corners = objectCorners(object)
   const edges = corners.map((corner, index) => [corner, corners[(index + 1) % corners.length]])
-  if (edges.some(([c, d]) => crosses(from, to, c, d))) {
-    return 0
-  }
+  if (edges.some(([c, d]) => crosses(from, to, c, d))) return 0
   return Math.min(
     ...edges.map(([c, d]) => Math.min(pointToSegment(from, c, d), pointToSegment(to, c, d))),
     ...corners.map(corner => pointToSegment(corner, from, to)),
@@ -88,9 +84,7 @@ export const canOccupy = (
   ignoredUnitIds: number[] = [],
   reserved: Place[] = [],
 ) => {
-  if (Math.abs(x) > world.width / 2 || Math.abs(y) > world.height / 2) {
-    return false
-  }
+  if (Math.abs(x) > world.width / 2 || Math.abs(y) > world.height / 2) return false
   const point = worldToScreen(x, y)
   const overlaps = (other: Place) => {
     const otherPoint = worldToScreen(other.x, other.y)
@@ -98,7 +92,7 @@ export const canOccupy = (
   }
 
   return !units.some(unit => !ignoredUnitIds.includes(unit.id)
-    && overlaps({ x: unit.x, y: unit.y, radius: UNIT_RADIUS }))
+      && overlaps({ x: unit.x, y: unit.y, radius: UNIT_RADIUS }))
     && !objects.some(object => distanceToObject(point, point, object) < radius - 0.01)
     && !reserved.some(overlaps)
 }
@@ -111,12 +105,8 @@ export const snapObject = (x: number, y: number, size: number) => {
 
 export const canPlaceObject = (object: Point & { size: number }, units: Unit[], objects: MapObject[]) => {
   const half = objectHalf(object)
-  if (Math.abs(object.x) + half > world.width / 2 || Math.abs(object.y) + half > world.height / 2) {
-    return false
-  }
-  if (overlapsWater(object.x - half, object.y - half, object.x + half, object.y + half)) {
-    return false
-  }
+  if (Math.abs(object.x) + half > world.width / 2 || Math.abs(object.y) + half > world.height / 2) return false
+  if (overlapsWater(object.x - half, object.y - half, object.x + half, object.y + half)) return false
   return !objects.some(other => {
     const limit = half + objectHalf(other)
     return Math.abs(other.x - object.x) < limit && Math.abs(other.y - object.y) < limit
@@ -141,14 +131,10 @@ export const findFreePosition = (
   for (let ring = 0; ring <= 8; ring++) {
     for (let dx = -ring; dx <= ring; dx++) {
       for (let dy = -ring; dy <= ring; dy++) {
-        if (Math.max(Math.abs(dx), Math.abs(dy)) !== ring) {
-          continue
-        }
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== ring) continue
 
         const point = screenToWorld(center.x + dx * step, center.y + dy * step)
-        if (Math.abs(point.x) > world.width / 2 || Math.abs(point.y) > world.height / 2) {
-          continue
-        }
+        if (Math.abs(point.x) > world.width / 2 || Math.abs(point.y) > world.height / 2) continue
         if (canOccupy(point.x, point.y, UNIT_RADIUS, units, objects, ignoredUnitIds, reserved) && allowed(point.x, point.y)) {
           return point
         }

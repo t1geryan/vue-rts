@@ -1,31 +1,31 @@
 <template>
-  <form class="market" aria-label="Обмен ресурсов" @submit.prevent="() => exchange()">
-    <div class="market__trade">
+  <form class="market" aria-label="Обмен ресурсов" @submit.prevent="exchange">
+    <div class="trade">
       <div v-for="{ side, other, title } in sides" :key="side">
         <label>
           {{ title }}
-          <span class="market__resource">
+          <span class="resource">
             <svg width="24" height="24" viewBox="-24 -36 48 52" aria-hidden="true">
               <GameModel :model="trade[side]" />
             </svg>
             <select v-model="trade[side]">
               <option v-for="(label, type) in resourceNames" :key="type" :value="type"
-                :disabled="type === trade[other]">
+                      :disabled="type === trade[other]">
                 {{ label }}
               </option>
             </select>
           </span>
         </label>
         <input v-if="side === 'from'" v-model.number="trade.amount" type="number" aria-label="Количество для обмена"
-          min="2" :max="stock[trade.from]" required>
+               min="2" :max="stock[trade.from]" required>
         <output v-else>{{ quote?.received ?? '—' }}</output>
         <small>В запасе {{ stock[trade[side]] }}</small>
       </div>
-      <button class="market__swap" type="button" aria-label="Поменять ресурсы местами" @click="() => swap()">⇄</button>
+      <button class="swap" type="button" aria-label="Поменять ресурсы местами" @click="swap">⇄</button>
     </div>
-    <div class="market__result">
+    <div class="result">
       <p title="Округление вверх">Комиссия {{ MARKET_FEE_PERCENT }}% · {{ quote?.fee ?? '—' }} ед.</p>
-      <button class="gold market__submit" :disabled="!!error">Обменять</button>
+      <button class="gold submit" :disabled="!!error">Обменять</button>
       <p role="status">{{ confirmation || error }}</p>
     </div>
   </form>
@@ -46,15 +46,9 @@ const sides = [
 const trade = reactive<Exchange>({ from: 'forest', to: 'gold', amount: 10 })
 const quote = computed(() => exchangeQuote(trade))
 const error = computed(() => {
-  if (!quote.value) {
-    return 'Введите целое число от 2'
-  }
-  if (trade.amount > props.stock[trade.from]) {
-    return 'Недостаточно ресурсов'
-  }
-  if (!Number.isSafeInteger(props.stock[trade.to] + quote.value.received)) {
-    return 'Превышен лимит запасов'
-  }
+  if (!quote.value) return 'Введите целое число от 2'
+  if (trade.amount > props.stock[trade.from]) return 'Недостаточно ресурсов'
+  if (!Number.isSafeInteger(props.stock[trade.to] + quote.value.received)) return 'Превышен лимит запасов'
   return ''
 })
 const confirmation = ref('')
@@ -67,126 +61,49 @@ const swap = () => {
 }
 
 const exchange = () => {
-  if (error.value || !quote.value) {
-    return
-  }
+  if (error.value || !quote.value) return
   emit('exchange', { ...trade })
   confirmation.value = `Обмен выполнен · ${resourceNames[trade.to]} +${quote.value.received}`
 }
 </script>
 
 <style scoped lang="scss">
-@use '@/assets/styles/variables' as ui;
-
-.market {
-  @include ui.row(8px);
-  max-width: 100%;
-  font-size: 13px;
-
-  select,
-  input,
-  output {
-    width: 100%;
-    min-width: 0;
-  }
-
-  select,
-  output {
-    display: block;
-    padding: 4px;
-  }
-
-  output {
-    color: ui.$gold;
-    font-weight: bold;
-    font-size: 16px;
-  }
-
-  &__resource {
-    @include ui.row(3px);
-    margin: 3px 0;
-
-    svg {
-      flex: none;
-      filter: brightness(1.3);
-    }
-  }
-
-  &__trade {
-    @include ui.row(8px);
-
-    > div {
-      width: clamp(110px, 10vw, 150px);
-
-      &:nth-child(2) {
-        order: 2;
-      }
-    }
-  }
-
-  &__swap {
-    order: 1;
-    padding: 4px;
-    font-size: 18px;
-  }
-
-  &__result {
-    width: 162px;
-    text-align: center;
-    font-size: 12px;
-    color: ui.$muted;
-  }
-
-  &__submit {
-    margin: 7px 0;
-    width: 100%;
-    font-size: 14px;
-  }
-
-  @media (max-width: ui.$panel-wide) {
-    &__result {
-      width: 130px;
-    }
-
-    &__resource svg {
-      display: none;
-    }
-  }
-
-  @media (max-width: ui.$panel-narrow) {
-    font-size: 12px;
-
-    &__result {
-      width: 110px;
-    }
-
-    &__trade > div {
-      width: 95px;
-    }
-  }
-
-  @include ui.compact {
-    flex-wrap: wrap;
-    justify-content: center;
-
-    &__result {
-      width: 100%;
-
-      p {
-        display: inline-block;
-        margin-right: 7px;
-      }
-
-      [role="status"]:not(:empty) {
-        display: block;
-        margin-top: 4px;
-      }
-    }
-
-    &__submit {
-      margin: 0;
-      max-width: 110px;
-    }
-  }
+.market, .resource, .trade { display: flex; align-items: center; gap: 8px; }
+.market { font-size: 13px; max-width: 100%; }
+.resource { margin: 3px 0; gap: 3px; }
+.resource svg { flex: none; filter: brightness(1.3); }
+.market select, .market input, output {
+  width: 100%;
+  padding: 4px;
+  min-width: 0;
+  display: block;
+}
+.market input { background: #16212a; cursor: text; }
+output { color: var(--gold); font-weight: bold; font-size: 16px; }
+.trade > div { width: clamp(110px, 10vw, 150px); }
+.trade .swap { order: 1; padding: 4px; font-size: 18px; }
+.trade div:nth-child(2) { order: 2; }
+.result {
+  width: 162px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  button { margin: 7px 0; width: 100%; font-size: 14px; }
+}
+@media (max-width: 1200px) {
+  .result { width: 130px; }
+  .resource svg { display: none; }
+}
+@media (max-width: 835px) {
+  .result { width: 110px; }
+  .market { font-size: 12px; }
+  .trade > div { width: 95px; }
+}
+@media (max-width: 760px), (max-height: 550px) {
+  .market { flex-wrap: wrap; justify-content: center; }
+  .result { width: 100%; }
+  .result p { display: inline-block; margin-right: 7px; }
+  .result button { margin: 0; max-width: 110px; }
+  .result [role="status"]:not(:empty) { display: block; margin-top: 4px; }
 }
 </style>

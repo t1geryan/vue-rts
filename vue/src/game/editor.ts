@@ -13,7 +13,6 @@ export type Draft = {
   id: string; name: string; size: number; water: boolean[]; placements: Placement[]
   sides: { stock: ResourceStock; aggressive: boolean }[]; player: number
 }
-
 export const newDraft = (size: number): Draft => ({
   id: Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8, '0')).join(''), name: 'Новая карта', size, water: Array(size * size).fill(false), placements: [],
   sides: [false, true].map(aggressive => ({ stock: startingStock(), aggressive })), player: 1,
@@ -21,15 +20,10 @@ export const newDraft = (size: number): Draft => ({
 
 export const footprint = (size: number, p: Placement) => {
   const cells: number[] = []
-  if (p.cell % size + p.size > size || Math.floor(p.cell / size) + p.size > size) {
-    return cells
-  }
-  if (p.size <= 0) {
-    return cells
-  }
-  const span = Math.ceil(p.size)
-  return Array.from({ length: span * span }, (_, index) =>
-    p.cell + Math.floor(index / span) * size + index % span)
+  if (p.cell % size + p.size > size || Math.floor(p.cell / size) + p.size > size) return cells
+  for (let y = 0; y < p.size; y++)
+    for (let x = 0; x < p.size; x++) cells.push(p.cell + y * size + x)
+  return cells
 }
 
 export const toScenario = (d: Draft): Scenario => {
@@ -45,10 +39,8 @@ export const toScenario = (d: Draft): Scenario => {
     if (isBuildingKind(p.kind)) {
       scenario.objects.push({ x, y, kind: p.kind, group: p.group, size: p.size })
     } else if (p.kind === 'fighter' || p.kind === 'archer' || p.kind === 'worker' || p.kind === 'boat') {
-      scenario.units.push({
-        x, y, group: p.group, role: p.kind === 'boat' ? 'fighter' : p.kind,
-        terrain: p.kind === 'boat' ? 'water' : 'land'
-      })
+      scenario.units.push({ x, y, group: p.group, role: p.kind === 'boat' ? 'fighter' : p.kind,
+        terrain: p.kind === 'boat' ? 'water' : 'land' })
     } else {
       scenario.objects.push({ x, y, size: 1, kind: 'resource', resource: p.kind, remaining: p.amount })
     }
@@ -76,9 +68,7 @@ const migrateDraft = (draft: Draft): Draft => {
 
 export const readDrafts = (): Draft[] => {
   const saved = localStorage.getItem(storageKey)
-  if (saved !== null) {
-    return JSON.parse(saved)
-  }
+  if (saved !== null) return JSON.parse(saved)
   const oldDrafts: Draft[] = JSON.parse(localStorage.getItem('vue-rts.editor.v1') ?? '[]')
   return oldDrafts.map(migrateDraft)
 }
@@ -88,7 +78,6 @@ export const deleteDraft = (id: string) => {
   localStorage.setItem(storageKey, JSON.stringify(remaining))
   return remaining
 }
-
 export const writeDraft = (draft: Draft) => {
   const drafts = readDrafts()
   const index = drafts.findIndex(d => d.id === draft.id)
