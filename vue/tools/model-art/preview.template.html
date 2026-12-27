@@ -134,21 +134,27 @@
   const select = (buttons, active) => buttons.forEach(button => {
     button.setAttribute('aria-pressed', String(button === active))
   })
-  swatches.forEach(button => button.addEventListener('click', () => {
+  const onColorClick = (event) => {
+    const button = event.currentTarget
     document.documentElement.style.setProperty('--team', button.dataset.color)
     select(swatches, button)
-  }))
-  directions.forEach(button => button.addEventListener('click', () => {
+  }
+  const onDirectionClick = (event) => {
+    const button = event.currentTarget
     document.querySelectorAll('[data-facing]').forEach(sprite => {
       sprite.setAttribute('href', '#rts-' + sprite.dataset.facing + '-' + button.dataset.dir)
     })
     select(directions, button)
-  }))
-  turns.forEach(button => button.addEventListener('click', () => {
+  }
+  const onTurnClick = (event) => {
+    const button = event.currentTarget
     document.querySelectorAll('[data-building]').forEach(sprite => {
       sprite.setAttribute('href', '#rts-' + sprite.dataset.building + '-' + button.dataset.turn)
     })
     select(turns, button)
-  }))
+  }
+  swatches.forEach(button => button.addEventListener('click', onColorClick))
+  directions.forEach(button => button.addEventListener('click', onDirectionClick))
+  turns.forEach(button => button.addEventListener('click', onTurnClick))
 </script>
 </html>

@@ -82,7 +82,9 @@ export const findPath = (start: Point, target: Point, objects: MapObject[], terr
 }
 
 // Search adjacent tile centres when a custom shoreline or building blocks the direct path.
-function findTilePath(size: number, start: Point, target: Point, clear: (a: Point, b: Point) => boolean): Point[] | null {
+const findTilePath = (
+    size: number, start: Point, target: Point, clear: (a: Point, b: Point) => boolean,
+): Point[] | null => {
     const tile = (v: number) => Math.min(size - 1, Math.max(0, Math.floor(v / gridSize + size / 2)))
     const index = (p: Point) => tile(p.y) * size + tile(p.x)
     const center = (i: number) => ({

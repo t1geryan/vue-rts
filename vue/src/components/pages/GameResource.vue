@@ -4,10 +4,10 @@
       :role="remembered ? 'img' : 'button'"
       :aria-label="resourceNames[node.resource]"
       :tabindex="remembered ? undefined : 0"
-      @click.stop="emit('select')"
-      @contextmenu.stop.prevent="emit('gather')"
-      @keydown.enter.stop.prevent="emit('gather')"
-      @keydown.space.stop.prevent="emit('gather')"
+      @click.stop="() => emit('select')"
+      @contextmenu.stop.prevent="() => emit('gather')"
+      @keydown.enter.stop.prevent="() => emit('gather')"
+      @keydown.space.stop.prevent="() => emit('gather')"
   >
     <title v-if="!remembered">{{ resourceNames[node.resource] }}: {{ node.remaining }}</title>
     <polygon :points="points" fill="transparent"/>

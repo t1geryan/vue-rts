@@ -1,7 +1,7 @@
 <template>
   <aside class="diplomacy-hud frame" :class="{ 'diplomacy-hud--collapsed': !expanded }" aria-label="Нации">
     <button class="diplomacy-hud__toggle hud-control hud-control--plain frame__title"
-            :aria-expanded="expanded" @click="expanded = !expanded">
+            :aria-expanded="expanded" @click="() => { expanded = !expanded }">
       <HudIcon class="frame__icon" name="flag"/>
       Нации
       <HudIcon class="diplomacy-hud__chevron frame__icon" name="down"/>
@@ -21,7 +21,7 @@
           <b class="diplomacy-hud__strength" title="Сила нации">{{ nationStrength(game, group) }}</b>
         </li>
       </ul>
-      <button class="diplomacy-hud__open hud-control" @click="emit('open')">
+      <button class="diplomacy-hud__open hud-control" @click="() => emit('open')">
         <HudIcon name="politics"/>
         Дипломатия
         <HudIcon class="diplomacy-hud__arrow" name="arrow"/>

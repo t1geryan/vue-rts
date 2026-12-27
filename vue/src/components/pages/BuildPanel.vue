@@ -1,6 +1,6 @@
 <template>
   <button class="build-panel__toggle frame hud-control hud-control--shortcut" aria-label="Строительство"
-          :aria-expanded="expanded" @click="expanded = !expanded">
+          :aria-expanded="expanded" @click="() => { expanded = !expanded }">
     <HudIcon class="hud-control__icon" name="build"/>
   </button>
   <section class="build-panel frame" :class="{ 'build-panel--expanded': expanded }" aria-label="Строительство">
@@ -12,8 +12,9 @@
       <button v-for="plan in plans" :key="plan.label" class="hud-control hud-control--model"
               :class="{ 'hud-control--active': size === plan.size && kind === plan.kind }"
               :aria-label="plan.title" :title="plan.title" :disabled="!canAfford(stock, plan.cost)"
-              @mouseenter="hover = plan" @mouseleave="hover = null" @focus="hover = plan" @blur="hover = null"
-              @click="choose(plan)">
+              @mouseenter="() => { hover = plan }" @mouseleave="() => { hover = null }"
+              @focus="() => { hover = plan }" @blur="() => { hover = null }"
+              @click="() => choose(plan)">
         <HudModel class="hud-control__model" :model="plan.kind === 'building' ? 'barracks' : plan.kind" :color="color"
                   :style="{ scale: plan.kind === 'building' ? 0.62 + plan.size * 0.1 : 1 }"/>
         {{ plan.label }}

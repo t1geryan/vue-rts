@@ -4,7 +4,7 @@ import type {TileMap} from './map'
 import {type Draft, readDrafts, toScenario} from './editor'
 import type {ResourceStock} from './resources'
 import {emptyStock} from './resources'
-import {Unit, type UnitRole} from './Unit'
+import {createUnit, type UnitRole} from './Unit'
 import {type Building, type MapObject, type ResourceNode, snapObject} from './occupancy'
 import type {Terrain} from './terrain'
 
@@ -109,7 +109,7 @@ try {
 
 export const createScenario = (scenario: Scenario) => {
     const units = scenario.units.map((setup, index) => {
-        const unit = new Unit(index + 1, setup.x, setup.y, setup.speed ?? (setup.role === 'worker' ? 120 : 140),
+        const unit = createUnit(index + 1, setup.x, setup.y, setup.speed ?? (setup.role === 'worker' ? 120 : 140),
             setup.terrain, setup.group, setup.role)
         unit.maxHealth = unit.health = setup.health ?? unit.health
         unit.power = setup.power ?? unit.power

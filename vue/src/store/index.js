@@ -10,18 +10,16 @@ const MUTATIONS = {
 }
 
 export default createStore({
-    state() {
-        return {
-            count: 0
-        }
-    },
+    state: () => ({
+        count: 0
+    }),
     getters: {
         getCount: (state) => state.count,
         getCount2: (state) => state.count * 2,
         // getList: (state) => [4, 3]
     },
     mutations: {
-        restoreSession(state, {game, queue}) {
+        restoreSession: (state, {game, queue}) => {
             activeMap.value = game.scenario.map
             state.game = game
             state.commandQueue = queue

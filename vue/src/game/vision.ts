@@ -16,14 +16,14 @@ const rows = () => world.height / gridSize
 const column = (x: number) => Math.min(columns() - 1, Math.max(0, Math.floor((x + world.width / 2) / gridSize)))
 const row = (y: number) => Math.min(rows() - 1, Math.max(0, Math.floor((y + world.height / 2) / gridSize)))
 
-function bounds(item: Footprint) {
+const bounds = (item: Footprint) => {
     const size = item.size ?? 0
     const left = column(item.x - size * gridSize / 2)
     const top = row(item.y - size * gridSize / 2)
     return {left, top, right: left + Math.max(0, size - 1), bottom: top + Math.max(0, size - 1)}
 }
 
-export function inSight(sight: Sight | undefined, item: Footprint, entire = false) {
+export const inSight = (sight: Sight | undefined, item: Footprint, entire = false) => {
     if (!sight) return false
     const {left, top, right, bottom} = bounds(item)
     for (let y = top; y <= bottom; y++) {
@@ -36,11 +36,11 @@ export function inSight(sight: Sight | undefined, item: Footprint, entire = fals
     return entire
 }
 
-export function updateSight(state: {
+export const updateSight = (state: {
     units: Unit[];
     objects: MapObject[];
     vision: NationSight
-}, objectsChanged = false) {
+}, objectsChanged = false) => {
     const width = columns(), height = rows()
     for (const [key, sight] of Object.entries(state.vision)) {
         const group = Number(key)
@@ -79,7 +79,7 @@ export function updateSight(state: {
     }
 }
 
-export function createVision(groups: number[], units: Unit[], objects: MapObject[]): NationSight {
+export const createVision = (groups: number[], units: Unit[], objects: MapObject[]): NationSight => {
     const vision: NationSight = {}
     for (const group of groups) vision[group] = {
         tiles: new Uint8Array(rows() * columns()),
@@ -91,7 +91,7 @@ export function createVision(groups: number[], units: Unit[], objects: MapObject
 }
 
 // One SVG subpath per horizontal run of equal tiles, projected from the world grid.
-export function fogPaths(tiles: Uint8Array) {
+export const fogPaths = (tiles: Uint8Array) => {
     const paths = ['', '']
     const width = columns()
     for (let y = 0; y < rows(); y++) {
@@ -113,7 +113,7 @@ export type MapEntity =
     | { kind: 'unit'; item: Unit; remembered: false }
     | { kind: 'object'; item: MapObject; remembered: boolean }
 
-export function knownEntities(sight: Sight, units: Unit[], objects: MapObject[]): MapEntity[] {
+export const knownEntities = (sight: Sight, units: Unit[], objects: MapObject[]): MapEntity[] => {
     const entities: MapEntity[] = []
     for (const item of objects) if (inSight(sight, item)) entities.push({kind: 'object', item, remembered: false})
     for (const item of sight.memory.values()) if (!inSight(sight, item)) entities.push({

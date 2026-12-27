@@ -24,10 +24,10 @@
       :aria-label="unit.terrain === 'water' ? 'Лодка' : roleNames[unit.role]"
       :aria-pressed="unit.selected"
       tabindex="0"
-      @click.stop="emit('select', $event.shiftKey)"
-      @contextmenu.stop.prevent="emit('target', $event.shiftKey)"
-      @keydown.enter.stop.prevent="emit('select', $event.shiftKey)"
-      @keydown.space.stop.prevent="emit('select', $event.shiftKey)"
+      @click.stop="(e) => emit('select', e.shiftKey)"
+      @contextmenu.stop.prevent="(e) => emit('target', e.shiftKey)"
+      @keydown.enter.stop.prevent="(e) => emit('select', e.shiftKey)"
+      @keydown.space.stop.prevent="(e) => emit('select', e.shiftKey)"
   >
     <ellipse v-if="unit.selected" rx="18" ry="9" fill="none" stroke="#ffe08a" stroke-width="2"/>
     <g v-if="unit.selected" pointer-events="none" :transform="`rotate(${facingAngle(unit.facing)})`">

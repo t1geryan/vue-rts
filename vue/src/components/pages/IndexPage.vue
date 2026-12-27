@@ -8,12 +8,12 @@
         :axes="axes"
         :speed="speed"
         :locked="!!dialog || winners !== null"
-        @pointer-leave="pointer = null"
-        @tick="nextFrame"
-        @background-click="onBackgroundClick"
-        @pointer-move="onPointerMove"
-        @select-area="selectArea"
-        @command="onCommand"
+        @pointer-leave="() => { pointer = null }"
+        @tick="(delta) => nextFrame(delta)"
+        @background-click="(x, y, additive) => onBackgroundClick(x, y, additive)"
+        @pointer-move="(x, y) => onPointerMove(x, y)"
+        @select-area="(left, top, right, bottom, additive) => selectArea(left, top, right, bottom, additive)"
+        @command="(x, y, queue) => onCommand(x, y, queue)"
     >
       <g v-for="entity in visibleEntities" :key="`${entity.kind}-${entity.item.id}`"
          :data-cursor="entity.remembered ? undefined : targetCursor(entity.item)"
@@ -23,14 +23,14 @@
             :object="entity.item" :remembered="entity.remembered"
             :health="health"
             :selected="entity.item.id === selectedObject?.id"
-            @select="selectObject(entity.item.id)"
-            @target="queue => attack({ kind: 'object', id: entity.item.id }, queue)"
+            @select="() => selectObject(entity.item.id)"
+            @target="(queue) => attack({ kind: 'object', id: entity.item.id }, queue)"
         />
         <GameResource
             v-else-if="entity.kind === 'object' && entity.item.kind === 'resource'"
             :node="entity.item" :remembered="entity.remembered"
-            @gather="gather(entity.item.id)"
-            @select="mode === 'gather' && gather(entity.item.id)"
+            @gather="() => gather(entity.item.id)"
+            @select="() => selectResource(entity.item.id)"
         />
         <GameUnit
             v-else-if="entity.kind === 'unit'"
@@ -39,8 +39,8 @@
             :move-event="entity.item.group === playerGroup ? events.find(event => event.unitId === entity.item.id) : undefined"
             :gather-elapsed="gathering.find(job => job.unitId === entity.item.id)?.elapsed"
             :queue="entity.item.group === playerGroup ? store.state.commandQueue.byUnit[entity.item.id] : undefined"
-            @select="additive => selectUnit(entity.item.id, additive)"
-            @target="queue => attack({ kind: 'unit', id: entity.item.id }, queue)"
+            @select="(additive) => selectUnit(entity.item.id, additive)"
+            @target="(queue) => attack({ kind: 'unit', id: entity.item.id }, queue)"
         />
       </g>
       <polygon
@@ -54,16 +54,16 @@
     </GameMap>
     <div class="rts__shade"/>
 
-    <DiplomacyHud :groups="groups" @open="dialog = 'diplomacy'"/>
+    <DiplomacyHud :groups="groups" @open="() => { dialog = 'diplomacy' }"/>
     <ResourceStrip class="rts__stock frame" :stock="stock" :aria-label="'Запасы · ' + groupName(playerGroup)"/>
     <div class="rts__controls">
       <button class="hud-control hud-control--shortcut frame" :disabled="winners !== null"
               :aria-label="paused ? 'Продолжить' : 'Пауза'"
-              :title="paused ? 'Продолжить (P)' : 'Пауза (P)'" @click="setPaused(!paused)">
+              :title="paused ? 'Продолжить (P)' : 'Пауза (P)'" @click="() => setPaused(!paused)">
         <HudIcon class="hud-control__icon" :name="paused ? 'play' : 'pause'"/>
       </button>
       <button class="hud-control hud-control--shortcut frame" aria-label="Настройки"
-              title="Настройки (Esc)" @click="dialog = 'menu'">
+              title="Настройки (Esc)" @click="() => { dialog = 'menu' }">
         <HudIcon class="hud-control__icon" name="settings"/>
       </button>
     </div>
@@ -76,32 +76,34 @@
         :player-group="playerGroup"
         :stock="stock"
         :mode="mode"
-        @select="selectIds"
-        @building="selectObject"
-        @order="value => mode = mode === value ? null : value"
-        @stop="stopSelected"
-        @cancel="buildSize = null"
-        @spawn="spawnUnit"
-        @destroy="dialog = 'destroy'"
+        @select="(ids) => selectIds(ids)"
+        @building="(id) => selectObject(id)"
+        @order="(order) => toggleOrder(order)"
+        @stop="() => stopSelected()"
+        @cancel="() => { buildSize = null }"
+        @spawn="(role) => spawnUnit(role)"
+        @destroy="() => { dialog = 'destroy' }"
     />
     <BuildPanel :size="buildSize" :kind="buildKind" :color="groupColor(playerGroup)" :stock="stock"
-                @build="startBuilding"/>
+                @build="(size, kind) => startBuilding(size, kind)"/>
 
     <div v-if="paused && winners === null" class="rts__pause frame">Пауза</div>
     <GameMenu v-if="dialog === 'menu'" :scenario="store.state.game.scenario" :scenario-index="scenarioIndex"
-              :camera="readCamera" @loaded="resumeSession" :victory="store.state.game.victory"
+              :camera="readCamera" :victory="store.state.game.victory"
+              @loaded="(camera) => resumeSession(camera)"
               v-model:grid="grid" v-model:health="health" v-model:speed="speed" v-model:axes="axes"
-              @scenario="loadScenario" @close="dialog = null"/>
+              @scenario="(index, rule) => loadScenario(index, rule)" @close="() => { dialog = null }"/>
     <DiplomacyPanel v-else-if="dialog === 'diplomacy'" :groups="groups"
-                    @player-group="changePlayer" @close="dialog = null"/>
-    <GameDialog v-else-if="dialog === 'destroy'" title="Самоуничтожение" @close="dialog = null">
+                    @player-group="(group) => changePlayer(group)" @close="() => { dialog = null }"/>
+    <GameDialog v-else-if="dialog === 'destroy'" title="Самоуничтожение" @close="() => { dialog = null }">
       <p>Уничтожить выбранных юнитов ({{ selectedUnits.length }})?</p>
       <div class="rts__dialog-actions">
-        <button class="hud-control" @click="dialog = null">Отмена</button>
-        <button class="hud-control" @click="destroySelected">Уничтожить</button>
+        <button class="hud-control" @click="() => { dialog = null }">Отмена</button>
+        <button class="hud-control" @click="() => destroySelected()">Уничтожить</button>
       </div>
     </GameDialog>
-    <GameDialog v-else-if="winners !== null" class="rts__finished" title="Игра окончена" @close="dialog = 'menu'">
+    <GameDialog v-else-if="winners !== null" class="rts__finished" title="Игра окончена"
+                @close="() => { dialog = 'menu' }">
       <p v-if="winners.length">
         {{
           winners.length > 1 ? (store.state.game.victory.mode === 'economy' ? 'Победители' : 'Победил союз') : 'Победила нация'
@@ -114,8 +116,8 @@
         <GameStats/>
       </div>
       <div class="rts__dialog-actions">
-        <button class="hud-control" @click="dialog = 'menu'">Меню</button>
-        <button class="hud-control hud-control--gold" @click="loadScenario()">Сыграть ещё раз</button>
+        <button class="hud-control" @click="() => { dialog = 'menu' }">Меню</button>
+        <button class="hud-control hud-control--gold" @click="() => loadScenario()">Сыграть ещё раз</button>
       </div>
     </GameDialog>
   </main>
@@ -258,11 +260,20 @@ const onKeyDown = (event: KeyboardEvent) => {
   setPaused(!paused.value)
 }
 
-onMounted(() => window.addEventListener('keydown', onKeyDown))
-onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
+onMounted(() => {
+  window.addEventListener('keydown', onKeyDown)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKeyDown)
+})
 
 const buildSize = ref<number | null>(null)
 const buildKind = ref<Building['kind']>('building')
+const toggleOrder = (order: Order) => {
+  mode.value = mode.value === order ? null : order
+}
+
 const attackCursor = computed(() => {
   if (selectedUnits.value.some(unit => unit.role === 'fighter')) return 'sword'
   if (selectedUnits.value.some(unit => unit.role === 'archer')) return 'bow'
@@ -408,6 +419,10 @@ const gather = (targetId: number) => {
   store.commit('commandQueue/clear', unitIds)
   mode.value = null
   store.commit('game/gather', {unitIds, targetId})
+}
+
+const selectResource = (id: number) => {
+  if (mode.value === 'gather') gather(id)
 }
 
 const selectArea = (left: number, top: number, right: number, bottom: number, additive: boolean) => {

@@ -7,8 +7,10 @@
         </option>
       </select>
     </label>
-    <button type="button" class="hud-control" @click="save">Сохранить партию</button>
-    <button type="button" class="hud-control" :disabled="!labels[slot - 1]" @click="load">Загрузить партию</button>
+    <button type="button" class="hud-control" @click="() => save()">Сохранить партию</button>
+    <button type="button" class="hud-control" :disabled="!labels[slot - 1]" @click="() => load()">
+      Загрузить партию
+    </button>
     <span role="status">{{ message }}</span>
   </section>
 </template>
@@ -25,7 +27,7 @@ const slot = ref(1)
 const labels = ref<(string | null)[]>([])
 const message = ref('')
 
-function refresh() {
+const refresh = () => {
   labels.value = [1, 2, 3].map(id => {
     try {
       const save = readSession(id)
@@ -36,7 +38,7 @@ function refresh() {
   })
 }
 
-function save() {
+const save = () => {
   refresh()
   if (labels.value[slot.value - 1] && !window.confirm('Перезаписать слот ' + slot.value + '?')) return
   try {
@@ -48,12 +50,12 @@ function save() {
   }
 }
 
-function load() {
+const load = () => {
   try {
     const saved = readSession(slot.value)
     if (!saved) {
-      refresh();
-      message.value = 'Слот пуст.';
+      refresh()
+      message.value = 'Слот пуст.'
       return
     }
     const session = restoreSession(saved)
@@ -66,8 +68,14 @@ function load() {
 }
 
 refresh()
-onMounted(() => window.addEventListener('storage', refresh))
-onUnmounted(() => window.removeEventListener('storage', refresh))
+
+onMounted(() => {
+  window.addEventListener('storage', refresh)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('storage', refresh)
+})
 </script>
 
 <style scoped lang="scss">

@@ -1,4 +1,4 @@
-import {Unit} from './Unit'
+import {createUnit} from './Unit'
 import type {MapObject} from './occupancy'
 import type {GameState} from '@/store/game'
 import type {QueueState} from '@/store/commandQueue'
@@ -9,7 +9,7 @@ type SavedGame = Omit<GameState, 'vision'> & { vision: Record<number, SavedSight
 type Save = { version: 2; savedAt: string; camera: Camera; game: SavedGame; queue: QueueState }
 const key = (slot: number) => 'vue-rts.session.v2.' + slot
 
-export function saveSession(slot: number, game: GameState, queue: QueueState, camera: Camera) {
+export const saveSession = (slot: number, game: GameState, queue: QueueState, camera: Camera) => {
     const vision = Object.fromEntries(Object.entries(game.vision).map(([group, sight]) => [
         group, {sources: sight.sources, tiles: Array.from(sight.tiles), memory: Array.from(sight.memory.entries())},
     ]))
@@ -17,7 +17,7 @@ export function saveSession(slot: number, game: GameState, queue: QueueState, ca
     localStorage.setItem(key(slot), JSON.stringify(save))
 }
 
-export function readSession(slot: number): Save | null {
+export const readSession = (slot: number): Save | null => {
     const json = localStorage.getItem(key(slot))
     if (json === null) return null
     const save = JSON.parse(json) as Save
@@ -27,10 +27,10 @@ export function readSession(slot: number): Save | null {
     return save
 }
 
-export function restoreSession(save: Save) {
+export const restoreSession = (save: Save) => {
     const vision = Object.fromEntries(Object.entries(save.game.vision).map(([group, sight]) => [
         group, {sources: sight.sources, tiles: Uint8Array.from(sight.tiles), memory: new Map(sight.memory)},
     ]))
-    const units = save.game.units.map(u => Object.assign(new Unit(u.id, u.x, u.y, u.speed, u.terrain, u.group, u.role), u))
+    const units = save.game.units.map(u => Object.assign(createUnit(u.id, u.x, u.y, u.speed, u.terrain, u.group, u.role), u))
     return {game: {...save.game, units, vision}, queue: save.queue}
 }

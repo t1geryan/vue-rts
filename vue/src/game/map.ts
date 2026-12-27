@@ -1,4 +1,4 @@
-import {computed, shallowRef} from 'vue'
+import {computed, reactive, shallowRef} from 'vue'
 
 export const gridSize = 40
 export const tileWidth = 64
@@ -10,14 +10,10 @@ export type TileMap = {
     bridges?: { x: number; y: number }[]
 }
 export const activeMap = shallowRef<TileMap>()
-export const world = {
-    get width() {
-        return activeMap.value ? activeMap.value.size * gridSize : 3200
-    },
-    get height() {
-        return activeMap.value ? activeMap.value.size * gridSize : 2400
-    },
-}
+export const world = reactive({
+    width: computed(() => activeMap.value ? activeMap.value.size * gridSize : 3200),
+    height: computed(() => activeMap.value ? activeMap.value.size * gridSize : 2400),
+})
 
 export const worldToScreen = (x: number, y: number) => {
     return {

@@ -5,10 +5,10 @@
       :aria-label="buildingNames[object.kind]"
       :aria-pressed="selected"
       :tabindex="remembered ? undefined : 0"
-      @click.stop="emit('select')"
-      @contextmenu.stop.prevent="emit('target', $event.shiftKey)"
-      @keydown.enter.stop.prevent="emit('select')"
-      @keydown.space.stop.prevent="emit('select')"
+      @click.stop="() => emit('select')"
+      @contextmenu.stop.prevent="(e) => emit('target', e.shiftKey)"
+      @keydown.enter.stop.prevent="() => emit('select')"
+      @keydown.space.stop.prevent="() => emit('select')"
   >
     <polygon
         :points="points"

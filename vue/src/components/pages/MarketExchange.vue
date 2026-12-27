@@ -1,5 +1,5 @@
 <template>
-  <form class="market-exchange" aria-label="Обмен ресурсов" @submit.prevent="exchange">
+  <form class="market-exchange" aria-label="Обмен ресурсов" @submit.prevent="() => exchange()">
     <div class="market-exchange__trade">
       <div v-for="{ side, other, title } in sides" :key="side" class="market-exchange__side"
            :class="{ 'market-exchange__side--receive': side === 'to' }">
@@ -23,7 +23,7 @@
         <small>В запасе {{ stock[trade[side]] }}</small>
       </div>
       <button class="market-exchange__swap hud-control" type="button"
-              aria-label="Поменять ресурсы местами" @click="swap">⇄</button>
+              aria-label="Поменять ресурсы местами" @click="() => swap()">⇄</button>
     </div>
     <div class="market-exchange__result">
       <p class="market-exchange__fee" title="Округление вверх">

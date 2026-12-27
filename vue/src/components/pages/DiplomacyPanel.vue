@@ -1,8 +1,8 @@
 <template>
-  <GameDialog class="diplomacy-panel" title="Дипломатия" @close="emit('close')">
+  <GameDialog class="diplomacy-panel" title="Дипломатия" @close="() => emit('close')">
     <label class="diplomacy-panel__player">Играть за
       <select class="diplomacy-panel__select hud-field" :value="player"
-              @change="emit('player-group', Number(($event.target as HTMLSelectElement).value))">
+              @change="(e) => onPlayerChange(e)">
         <option v-for="group in groups" :key="group" :value="group">{{ groupName(group) }}</option>
       </select>
     </label>
@@ -16,11 +16,11 @@
         </div>
         <button class="diplomacy-panel__action hud-control" :disabled="allied(group)"
                 :class="{ 'hud-control--active': allied(group) }"
-                @click="store.commit('game/proposeAlliance', group)">Союз
+                @click="() => store.commit('game/proposeAlliance', group)">Союз
         </button>
         <button class="diplomacy-panel__action hud-control" :disabled="!allied(group)"
                 :class="{ 'hud-control--active': !allied(group) }"
-                @click="store.commit('game/declareRivalry', group)">Соперничество
+                @click="() => store.commit('game/declareRivalry', group)">Соперничество
         </button>
       </li>
     </ul>
@@ -49,6 +49,11 @@ const emit = defineEmits<{ close: []; 'player-group': [group: number] }>()
 const store = useStore()
 const game = computed(() => store.state.game)
 const player = computed(() => game.value.playerGroup as number)
+const onPlayerChange = (event: Event) => {
+  const select = event.currentTarget as HTMLSelectElement
+  emit('player-group', Number(select.value))
+}
+
 const nations = computed(() => aliveGroups(game.value))
 const others = computed(() => nations.value.filter(group => group !== player.value))
 const allied = (group: number) => isAllied(game.value.alliances, player.value, group)

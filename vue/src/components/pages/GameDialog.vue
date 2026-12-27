@@ -1,10 +1,10 @@
 <template>
   <dialog ref="dialog" class="game-dialog frame" :aria-label="title"
-          @cancel.prevent="emit('close')" @click.self="emit('close')">
+          @cancel.prevent="() => emit('close')" @click.self="() => emit('close')">
     <article class="game-dialog__content">
       <header class="game-dialog__header">
         <h2 class="game-dialog__title">{{ title }}</h2>
-        <button class="hud-control hud-control--plain" aria-label="Закрыть" @click="emit('close')">
+        <button class="hud-control hud-control--plain" aria-label="Закрыть" @click="() => emit('close')">
           <HudIcon name="close"/>
         </button>
       </header>
@@ -20,7 +20,9 @@ import HudIcon from './HudIcon.vue'
 defineProps<{ title: string }>()
 const emit = defineEmits<{ close: [] }>()
 const dialog = ref<HTMLDialogElement>()
-onMounted(() => dialog.value?.showModal())
+onMounted(() => {
+  dialog.value?.showModal()
+})
 </script>
 
 <style scoped lang="scss">

@@ -14,7 +14,7 @@
           <small class="game-panel__note">ЛКМ — построить · ПКМ — отменить</small>
         </div>
       </div>
-      <button class="hud-control" @click="emit('cancel')">Отмена</button>
+      <button class="hud-control" @click="() => emit('cancel')">Отмена</button>
     </template>
 
     <template v-else-if="building">
@@ -33,7 +33,7 @@
           <button v-for="(label, role) in roleNames" :key="role"
                   class="game-panel__recruit hud-control hud-control--model"
                   :disabled="!canAfford(stock, unitCosts[role])" :title="describeCost(unitCosts[role])"
-                  @click="emit('spawn', role)">
+                  @click="() => emit('spawn', role)">
             <HudModel class="hud-control__model" :model="models[role]" :color="color"/>
             {{ label }}
             <small class="game-panel__cost">{{ describeCost(unitCosts[role]) }}</small>
@@ -45,7 +45,7 @@
         <ResourceStrip class="resource-strip--inventory" :stock="building.stock"/>
       </div>
       <MarketExchange v-else-if="activeBuilding === 'market'" :key="building.id" :stock="stock"
-                      @exchange="store.commit('game/exchange', $event)"/>
+                      @exchange="(trade) => store.commit('game/exchange', trade)"/>
     </template>
 
     <template v-else-if="units.length">
@@ -86,7 +86,7 @@
         <div class="game-panel__row">
           <button v-for="item in troops" :key="item.kind"
                   class="game-panel__card hud-control hud-control--model"
-                  :title="labels[item.kind]" @click="emit('select', item.ids)">
+                  :title="labels[item.kind]" @click="() => emit('select', item.ids)">
             <HudModel class="hud-control__model" :model="models[item.kind]" :color="color"/>
             <b class="game-panel__count">{{ item.ids.length }}</b>
           </button>
@@ -97,15 +97,15 @@
         <div class="game-panel__row">
           <button v-for="action in actions" :key="action" class="game-panel__order hud-control"
                   :class="{ 'hud-control--active': mode === action }"
-                  :title="commands[action]" :aria-label="commands[action]" @click="emit('order', action)">
+                  :title="commands[action]" :aria-label="commands[action]" @click="() => emit('order', action)">
             <HudIcon :name="action === 'attack' ? 'swords' : action"/>
           </button>
           <button class="game-panel__order hud-control" title="Остановить"
-                  aria-label="Остановить" @click="emit('stop')">
+                  aria-label="Остановить" @click="() => emit('stop')">
             <HudIcon name="stop"/>
           </button>
           <button class="game-panel__order game-panel__order--danger hud-control" title="Самоуничтожение"
-                  aria-label="Самоуничтожение" @click="emit('destroy')">
+                  aria-label="Самоуничтожение" @click="() => emit('destroy')">
             <HudIcon name="skull"/>
           </button>
         </div>
@@ -129,7 +129,7 @@
           <button v-for="item in troops" :key="item.kind"
                   class="game-panel__card hud-control hud-control--model"
                   :title="'Выбрать · ' + labels[item.kind]"
-                  :aria-label="'Выбрать · ' + labels[item.kind]" @click="emit('select', item.ids)">
+                  :aria-label="'Выбрать · ' + labels[item.kind]" @click="() => emit('select', item.ids)">
             <HudModel class="hud-control__model" :model="models[item.kind]" :color="color"/>
             <b class="game-panel__count">{{ item.ids.length }}</b>
           </button>
@@ -142,7 +142,7 @@
           <button v-for="item in buildings" :key="item.kind"
                   class="game-panel__card hud-control hud-control--model"
                   :title="buildingNames[item.kind]" :aria-label="'Выбрать · ' + buildingNames[item.kind]"
-                  @click="emit('building', item.ids[0])">
+                  @click="() => emit('building', item.ids[0])">
             <HudModel class="hud-control__model"
                       :model="item.kind === 'building' ? 'barracks' : item.kind" :color="color"/>
             <b class="game-panel__count">{{ item.ids.length }}</b>
@@ -161,7 +161,7 @@
       </div>
     </div>
     <button v-if="!buildSize && (units.length || building)" class="game-panel__dismiss hud-control hud-control--plain"
-            aria-label="Снять выделение" @click="emit('select', [])">
+            aria-label="Снять выделение" @click="() => emit('select', [])">
       <HudIcon class="game-panel__dismiss-icon" name="close"/>
     </button>
   </section>

@@ -1,20 +1,20 @@
 <template>
   <button class="mini-map__toggle frame hud-control hud-control--shortcut" aria-label="Мини-карта"
-          :aria-expanded="expanded" @click="expanded = !expanded">
+          :aria-expanded="expanded" @click="() => { expanded = !expanded }">
     <HudIcon class="hud-control__icon" name="map"/>
   </button>
   <aside class="mini-map frame" :class="{ 'mini-map--expanded': expanded }">
     <header class="mini-map__header">
       <HudIcon class="mini-map__icon" name="map"/>
       <h2 class="mini-map__title">{{ store.state.game.scenario.name }}</h2>
-      <button class="hud-control hud-control--plain" @click="emit('reset')"
+      <button class="hud-control hud-control--plain" @click="() => emit('reset')"
               title="Вернуть камеру в центр" aria-label="Вернуть камеру в центр">
         <HudIcon class="mini-map__icon" name="target"/>
       </button>
     </header>
     <svg class="mini-map__overview"
          :viewBox="[-world.width / 2, -world.height / 2, world.width, world.height].join(' ')"
-         preserveAspectRatio="none" @pointerdown="pan" @pointermove="drag"
+         preserveAspectRatio="none" @pointerdown="(e) => pan(e)" @pointermove="(e) => drag(e)"
          role="img" aria-label="Мини-карта местности">
       <g :transform="inverse">
         <path :d="waterPath" fill="#579daf"/>

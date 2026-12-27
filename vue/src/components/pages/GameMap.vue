@@ -3,13 +3,13 @@
       class="game-map"
       :data-cursor="cursor"
       ref="viewport"
-      @mouseleave="emit('pointer-leave')"
-      @mousemove="onPointerMove"
-      @mousedown="onMouseDown"
-      @click.capture="onClickCapture"
-      @click="onClick"
-      @contextmenu.prevent
-      @wheel.prevent="onWheel"
+      @mouseleave="() => emit('pointer-leave')"
+      @mousemove="(e) => onPointerMove(e)"
+      @mousedown="(e) => onMouseDown(e)"
+      @click.capture="(e) => onClickCapture(e)"
+      @click="(e) => onClick(e)"
+      @contextmenu="(e) => e.preventDefault()"
+      @wheel.prevent="(e) => onWheel(e)"
   >
     <svg
         ref="svgRef"
@@ -19,7 +19,7 @@
         :viewBox="`${cameraX - projectedWidth / (2 * zoom)} ${cameraY - projectedHeight / (2 * zoom)} ${projectedWidth / zoom} ${projectedHeight / zoom}`"
         role="group"
         aria-labelledby="field-title field-description"
-        @contextmenu.prevent="onContextMenu"
+        @contextmenu.prevent="(e) => onContextMenu(e)"
     >
       <title id="field-title">Координатная карта RTS</title>
       <desc id="field-description">
@@ -98,7 +98,7 @@
     <div v-if="isSelecting" class="game-map__selection" :style="selectionStyle"/>
   </div>
   <MiniMap :entities="entities" :fog="fog" :x="cameraX" :y="cameraY" :width="width / zoom" :height="height / zoom"
-           @pan="pan" @reset="reset"/>
+           @pan="(x, y) => pan(x, y)" @reset="() => reset()"/>
 </template>
 
 <script setup lang="ts">

@@ -1,10 +1,8 @@
 export default {
     namespaced: true,
-    state() {
-        return {
-            list: [1, 2, 3]
-        }
-    },
+    state: () => ({
+        list: [1, 2, 3]
+    }),
     getters: {
         getList: (state) => state.list,
     },

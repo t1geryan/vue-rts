@@ -1,8 +1,8 @@
 <template>
-  <GameDialog class="game-menu" title="Меню игры" @close="emit('close')">
+  <GameDialog class="game-menu" title="Меню игры" @close="() => emit('close')">
     <nav class="game-menu__tabs">
       <button v-for="name in tabs" :key="name" class="game-menu__tab hud-control"
-              :class="{ 'hud-control--active': tab === name }" @click="tab = name">
+              :class="{ 'hud-control--active': tab === name }" @click="() => { tab = name }">
         {{ name }}
       </button>
     </nav>
@@ -32,11 +32,11 @@
       <p>{{ scenarios[chosen].description }}</p>
       <VictorySettings v-model="rule"/>
       <button class="hud-control hud-control--gold" :disabled="!validRule(rule)"
-              @click="emit('scenario', chosen, rule)">
+              @click="() => emit('scenario', chosen, rule)">
         Запустить сценарий
       </button>
     </section>
-    <SessionSlots v-else-if="tab === 'Сохранения'" :camera="camera" @loaded="view => emit('loaded', view)"/>
+    <SessionSlots v-else-if="tab === 'Сохранения'" :camera="camera" @loaded="(view) => emit('loaded', view)"/>
     <section v-else class="game-menu__section">
       <dl class="game-menu__keys">
         <template v-for="(detail, key) in help" :key="key">
@@ -54,7 +54,7 @@
         <HudIcon name="map"/>
         Редактор карты
       </RouterLink>
-      <button class="hud-control" @click="emit('close')">К игре</button>
+      <button class="hud-control" @click="() => emit('close')">К игре</button>
     </footer>
   </GameDialog>
 </template>

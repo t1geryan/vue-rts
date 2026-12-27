@@ -3,7 +3,9 @@ import {defaultRule, validRule, type VictoryRule} from '@/game/victory'
 import {buildingCost, type Exchange, exchangeQuote, groupStores, spend, startingStock, unitCosts} from '@/game/economy'
 import type {ResourceStock} from '@/game/resources'
 import {emptyStock, type GatherEvent} from '@/game/resources'
-import {type AttackEvent, type AttackTarget, type MoveEvent, Unit, type UnitRole} from '@/game/Unit'
+import {
+    type AttackEvent, type AttackTarget, createUnit, type MoveEvent, type Unit, type UnitRole, updateUnit
+} from '@/game/Unit'
 import {
     type Building,
     canOccupy,
@@ -312,7 +314,8 @@ export default {
             const point = findFreePosition(object.x, object.y, state.units, state.objects, [], reserved,
                 (x, y) => getTerrain(x, y) === 'land')
             if (!point || !spend(groupStores(state.reserves[object.group], state.objects, object.group), unitCosts[role])) return
-            state.units.push(new Unit(state.nextUnitId++, point.x, point.y, role === 'worker' ? 120 : 140, 'land', object.group, role))
+            const speed = role === 'worker' ? 120 : 140
+            state.units.push(createUnit(state.nextUnitId++, point.x, point.y, speed, 'land', object.group, role))
             updateSight(state)
         },
         stopUnits,
@@ -393,7 +396,7 @@ export default {
                 const unit = state.units.find(unit => unit.id === event.unitId)
                 if (!unit) return false
                 const target = event.waypoints?.[0] ?? event
-                const status = unit.update(delta, target.x, target.y, (x, y) =>
+                const status = updateUnit(unit, delta, target.x, target.y, (x, y) =>
                     getTerrain(x, y) === unit.terrain
                     && canOccupy(x, y, UNIT_RADIUS, state.units, state.objects, [unit.id]))
                 event.blockedTime = status === 'blocked' ? (event.blockedTime ?? 0) + delta : 0
