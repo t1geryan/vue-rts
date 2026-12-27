@@ -60,11 +60,13 @@
             <label v-if="brush in resourceNames" class="map-editor__field">Количество ресурса
               <input v-model.number="amount" class="map-editor__number" type="number" min="1">
             </label>
-            <p v-if="terrainBrush">Протяните от одного угла до другого и отпустите, чтобы залить область. Клик меняет
-              одну клетку.</p>
-            <p v-else-if="buildingBrush">Наведите на центр здания и нажмите, чтобы разместить. Красная рамка показывает,
-              где строительство невозможно.</p>
-            <p v-else>Нажмите клетку для размещения.</p>
+            <p v-if="terrainBrush">Зажмите ЛКМ, чтобы рисовать по клеткам. Для заливки прямоугольника зажмите ПКМ,
+              протяните от угла до угла и отпустите. На сенсорном экране протяните пальцем для заливки.</p>
+            <p v-else-if="brush === 'erase'">Нажмите на объект или проведите по карте с зажатой левой кнопкой мыши,
+              чтобы убрать несколько объектов.</p>
+            <p v-else>Нажмите на клетку или зажмите левую кнопку мыши и ведите по карте. Объекты появятся по пути
+              курсора. Занятые клетки пропускаются.</p>
+            <p v-if="buildingBrush">Курсор указывает на центр здания. Красная рамка показывает, где строить нельзя.</p>
           </fieldset>
           <fieldset class="map-editor__group">
             <legend>Нации и начальные запасы</legend>
@@ -92,14 +94,15 @@
         <div class="map-editor__scroll">
           <div class="map-editor__grid" :class="{ 'map-editor__grid--drawing': terrainBrush }"
                :style="{ gridTemplateColumns: 'repeat(' + draft.size + ', 2.4rem)' }"
-               @pointerdown="(e) => startFill(e)"
-               @pointermove="(e) => moveFill(e)"
-               @pointerup="(e) => finishFill(e)"
+               @pointerdown="(e) => startDrawing(e)"
+               @pointermove="(e) => moveDrawing(e)"
+               @pointerup="(e) => finishDrawing(e)"
+               @contextmenu="(e) => terrainBrush && e.preventDefault()"
                @pointerleave="() => { hoverCell = null }"
                @focusout="() => { hoverCell = null }"
-               @lostpointercapture="(e) => cancelFill(e)"
-               @pointercancel="(e) => cancelFill(e)"
-               @keydown.esc="() => { selection = null }">
+               @lostpointercapture="(e) => cancelDrawing(e)"
+               @pointercancel="(e) => cancelDrawing(e)"
+               @keydown.esc="() => { drawing = null }">
             <button v-for="(wet, cell) in draft.water" :key="cell" class="map-editor__cell"
                     :data-cell="cell"
                     @pointerenter="() => previewCell(cell)" @focus="() => previewCell(cell)"
@@ -151,6 +154,7 @@ import {
   readDrafts,
   rectangleCells,
   stockValid,
+  strokeCells,
   writeDraft
 } from '@/game/editor'
 
@@ -160,6 +164,8 @@ import {defaultRule, validRule} from '@/game/victory'
 const MAX_MAP_SIZE = 80
 const DEFAULT_MAP_SIZE = 16
 const DEFAULT_RESOURCE_AMOUNT = 25
+const LEFT_BUTTON = 0
+const RIGHT_BUTTON = 2
 
 const launchRule = ref(defaultRule())
 const router = useRouter()
@@ -180,10 +186,17 @@ const brush = ref<Piece | 'land' | 'water' | 'erase'>('land')
 const terrainBrush = computed(() => brush.value === 'land' || brush.value === 'water')
 const buildingBrush = computed(() => isBuildingKind(brush.value))
 const hoverCell = ref<number | null>(null)
-const selection = ref<{ pointer: number; first: number; last: number } | null>(null)
+type Drawing = {
+  pointer: number
+  mode: 'stroke' | 'fill' | 'tap'
+  first: number
+  last: number | null
+}
+
+const drawing = ref<Drawing | null>(null)
 const area = computed(() => {
-  if (!selection.value || !draft.value) return null
-  const {first, last} = selection.value
+  if (drawing.value?.mode !== 'fill' || drawing.value.last === null || !draft.value) return null
+  const {first, last} = drawing.value
   const n = draft.value.size
   const x1 = first % n, x2 = last % n
   const y1 = Math.floor(first / n), y2 = Math.floor(last / n)
@@ -198,37 +211,69 @@ const previewCell = (cell: number) => {
   if (buildingBrush.value) hoverCell.value = cell
 }
 
-const startFill = (event: PointerEvent) => {
-  if (!terrainBrush.value || !event.isPrimary || event.button !== 0 || !(event.target instanceof HTMLButtonElement)) return
-  const cell = Number(event.target.dataset.cell)
-  event.target.setPointerCapture(event.pointerId)
-  selection.value = {pointer: event.pointerId, first: cell, last: cell}
+const drawingMode = (event: PointerEvent): Drawing['mode'] | null => {
+  if (event.button === RIGHT_BUTTON && terrainBrush.value) return 'fill'
+  if (event.button !== LEFT_BUTTON) return null
+  if (event.pointerType === 'touch') return terrainBrush.value ? 'fill' : 'tap'
+  return 'stroke'
 }
 
-const moveFill = (event: PointerEvent) => {
-  if (!selection.value || event.pointerId !== selection.value.pointer || !draft.value) return
+const startDrawing = (event: PointerEvent) => {
+  if (drawing.value || !event.isPrimary || !(event.target instanceof HTMLButtonElement)) return
+  const mode = drawingMode(event)
+  if (!mode) return
+  const cell = Number(event.target.dataset.cell)
+  if (event.button === RIGHT_BUTTON) event.target.focus({preventScroll: true})
+  event.target.setPointerCapture(event.pointerId)
+  drawing.value = {pointer: event.pointerId, mode, first: cell, last: cell}
+  if (mode === 'stroke') paint(cell)
+}
+
+const moveDrawing = (event: PointerEvent) => {
+  const stroke = drawing.value
+  if (!stroke || stroke.pointer !== event.pointerId || stroke.mode === 'tap' || !draft.value) return
   const grid = event.currentTarget as HTMLElement
+  const n = draft.value.size
+
+  if (stroke.mode === 'stroke') {
+    // После захвата указателя event.target остаётся первой кнопкой.
+    const target = document.elementFromPoint(event.clientX, event.clientY)
+    if (!(target instanceof HTMLButtonElement) || !grid.contains(target)) {
+      stroke.last = null
+      hoverCell.value = null
+      return
+    }
+    const cell = Number(target.dataset.cell)
+    if (cell === stroke.last) return
+    previewCell(cell)
+    const cells = stroke.last === null ? [cell] : strokeCells(n, stroke.last, cell)
+    cells.forEach(index => paint(index, true))
+    stroke.last = cell
+    return
+  }
+
   const bounds = grid.getBoundingClientRect()
   const viewport = grid.parentElement!.getBoundingClientRect()
-  const n = draft.value.size
   const tile = (pos: number, start: number, length: number) =>
       Math.max(0, Math.min(n - 1, Math.floor((pos - start) * n / length)))
   const x = Math.max(viewport.left, Math.min(viewport.left + grid.parentElement!.clientWidth - 1, event.clientX))
   const y = Math.max(viewport.top, Math.min(viewport.top + grid.parentElement!.clientHeight - 1, event.clientY))
-  selection.value.last = tile(y, bounds.top, bounds.height) * n + tile(x, bounds.left, bounds.width)
+  stroke.last = tile(y, bounds.top, bounds.height) * n + tile(x, bounds.left, bounds.width)
 }
 
-const cancelFill = (event: PointerEvent) => {
-  if (selection.value?.pointer === event.pointerId) selection.value = null
+const cancelDrawing = (event: PointerEvent) => {
+  if (drawing.value?.pointer === event.pointerId) drawing.value = null
 }
 
-const finishFill = (event: PointerEvent) => {
+const finishDrawing = (event: PointerEvent) => {
   const map = draft.value
-  if (selection.value?.pointer !== event.pointerId || !map) return
-  moveFill(event)
-  const rect = area.value!
-  selection.value = null
-  if (!terrainBrush.value) return
+  const stroke = drawing.value
+  if (!stroke || stroke.pointer !== event.pointerId || !map) return
+  moveDrawing(event)
+  const rect = area.value
+  drawing.value = null
+  if (stroke.mode === 'tap') paint(stroke.first)
+  if (!rect) return
   const water = brush.value === 'water'
   const first = rect.y * map.size + rect.x
   let skipped = 0
@@ -314,7 +359,7 @@ const buildingPreview = computed(() => {
   return placementAt(hoverCell.value, kind)
 })
 
-const paint = (cell: number) => {
+const paint = (cell: number, dragging = false) => {
   const d = draft.value!
   const kind = brush.value
   const existing = occupants.value[cell]
@@ -337,6 +382,7 @@ const paint = (cell: number) => {
   }
   const {p, valid} = placementAt(cell, kind)
   if (!valid) {
+    if (dragging) return
     message.value = kind === 'boat' ? 'Для лодки нужна свободная клетка воды.' : 'Нужны свободные клетки суши в пределах карты.'
     return
   }
@@ -344,7 +390,7 @@ const paint = (cell: number) => {
 }
 
 const onCellClick = (event: MouseEvent, cell: number) => {
-  if (!terrainBrush.value || event.detail === 0) paint(cell)
+  if (event.detail === 0) paint(cell)
 }
 
 const save = (play: boolean) => {

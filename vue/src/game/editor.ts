@@ -34,6 +34,22 @@ export const rectangleCells = (mapSize: number, first: number, width: number, he
         return first + row * mapSize + column
     })
 
+// Начальная клетка уже закрашена. При быстром движении курсора заполняем пропуски вдоль линии.
+export const strokeCells = (mapSize: number, from: number, to: number) => {
+    const x = from % mapSize
+    const y = Math.floor(from / mapSize)
+    const dx = to % mapSize - x
+    const dy = Math.floor(to / mapSize) - y
+    const steps = Math.max(Math.abs(dx), Math.abs(dy))
+
+    return Array.from({length: steps}, (_, index) => {
+        const progress = (index + 1) / steps
+        const column = Math.round(x + dx * progress)
+        const row = Math.round(y + dy * progress)
+        return row * mapSize + column
+    })
+}
+
 export const footprint = (size: number, p: Placement) => {
     if (p.cell % size + p.size > size || Math.floor(p.cell / size) + p.size > size) return []
     return rectangleCells(size, p.cell, p.size, p.size)
