@@ -8,7 +8,7 @@
     <template v-if="!draft">
       <form class="map-editor__bar" @submit.prevent="() => create()">
         <label>Секций на сторону
-          <input v-model.number="size" class="map-editor__number" type="number" min="1" max="80" required>
+          <input v-model.number="size" class="map-editor__number" type="number" min="1" :max="MAX_MAP_SIZE" required>
         </label>
         <button class="map-editor__button">Создать карту {{ size }} × {{ size }}</button>
       </form>
@@ -54,7 +54,7 @@
             </label>
             <label v-if="buildingBrush" class="map-editor__field map-editor__field--stacked">Сторона здания
               <select v-model.number="span" class="map-editor__select">
-                <option v-for="n in 4" :key="n" :value="n">{{ n }}</option>
+                <option v-for="n in buildingSizes" :key="n" :value="n">{{ n }}</option>
               </select>
             </label>
             <label v-if="brush in resourceNames" class="map-editor__field">Количество ресурса
@@ -137,6 +137,7 @@ import {groupColor, groupName, nationCount} from '@/game/groups'
 import {resourceNames} from '@/game/resources'
 import {startingStock} from '@/game/economy'
 import {roleNames} from '@/game/Unit'
+import {buildingSizes} from '@/game/occupancy'
 import {refreshScenarios, scenarios} from '@/game/scenarios'
 import {
   deleteDraft,
@@ -148,12 +149,17 @@ import {
   pieces,
   type Placement,
   readDrafts,
+  rectangleCells,
   stockValid,
   writeDraft
 } from '@/game/editor'
 
 import VictorySettings from './VictorySettings.vue'
 import {defaultRule, validRule} from '@/game/victory'
+
+const MAX_MAP_SIZE = 80
+const DEFAULT_MAP_SIZE = 16
+const DEFAULT_RESOURCE_AMOUNT = 25
 
 const launchRule = ref(defaultRule())
 const router = useRouter()
@@ -166,10 +172,10 @@ try {
 } catch {
   message.value = 'Не удалось прочитать сохранённые карты.'
 }
-const size = ref(16)
+const size = ref(DEFAULT_MAP_SIZE)
 const owner = ref(1)
 const span = ref(1)
-const amount = ref(25)
+const amount = ref(DEFAULT_RESOURCE_AMOUNT)
 const brush = ref<Piece | 'land' | 'water' | 'erase'>('land')
 const terrainBrush = computed(() => brush.value === 'land' || brush.value === 'water')
 const buildingBrush = computed(() => isBuildingKind(brush.value))
@@ -217,20 +223,19 @@ const cancelFill = (event: PointerEvent) => {
 }
 
 const finishFill = (event: PointerEvent) => {
-  if (selection.value?.pointer !== event.pointerId || !draft.value) return
+  const map = draft.value
+  if (selection.value?.pointer !== event.pointerId || !map) return
   moveFill(event)
   const rect = area.value!
   selection.value = null
   if (!terrainBrush.value) return
   const water = brush.value === 'water'
+  const first = rect.y * map.size + rect.x
   let skipped = 0
-  for (let y = rect.y; y < rect.y + rect.height; y++) {
-    for (let x = rect.x; x < rect.x + rect.width; x++) {
-      const cell = y * draft.value.size + x
-      if (allowsTerrain(cell, water)) draft.value.water[cell] = water
-      else skipped++
-    }
-  }
+  rectangleCells(map.size, first, rect.width, rect.height).forEach(cell => {
+    if (allowsTerrain(cell, water)) map.water[cell] = water
+    else skipped++
+  })
   message.value = skipped ? 'Пропущено занятых клеток: ' + skipped : ''
 }
 
@@ -258,7 +263,7 @@ const openDraft = (item: Draft) => {
 }
 
 const create = () => {
-  if (Number.isInteger(size.value) && size.value >= 1 && size.value <= 80) openDraft(newDraft(size.value))
+  if (Number.isInteger(size.value) && size.value >= 1 && size.value <= MAX_MAP_SIZE) openDraft(newDraft(size.value))
 }
 
 const close = () => {
@@ -270,8 +275,13 @@ const close = () => {
 
 const occupants = computed(() => {
   const result: Record<number, Placement> = {}
-  if (draft.value) for (const p of draft.value.placements)
-    for (const cell of footprint(draft.value.size, p)) result[cell] = p
+  const map = draft.value
+  if (!map) return result
+  map.placements.forEach(placement => {
+    footprint(map.size, placement).forEach(cell => {
+      result[cell] = placement
+    })
+  })
   return result
 })
 

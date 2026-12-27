@@ -8,7 +8,8 @@
     </nav>
     <section v-if="tab === 'Настройки'" class="game-menu__section">
       <label class="game-menu__field">Скорость камеры
-        <input v-model.number="speed" class="game-menu__control" type="range" min="200" max="1200" step="100">
+        <input v-model.number="speed" class="game-menu__control" type="range"
+               :min="cameraSpeed.min" :max="cameraSpeed.max" :step="cameraSpeed.step">
         <output>{{ speed }}</output>
       </label>
       <label class="game-menu__field">
@@ -62,7 +63,7 @@
 <script setup lang="ts">
 import {ref} from 'vue'
 import {type Scenario, scenarios} from '@/game/scenarios'
-import {gridSize, world} from '@/game/map'
+import {cameraSpeed, gridSize, world} from '@/game/map'
 import HudIcon from './HudIcon.vue'
 import VictorySettings from './VictorySettings.vue'
 import {validRule, type VictoryRule} from '@/game/victory'

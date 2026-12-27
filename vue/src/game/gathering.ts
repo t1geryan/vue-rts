@@ -22,7 +22,9 @@ type GatheringState = {
     stats: Stats
 }
 
-const WORK_RANGE = UNIT_RADIUS + 14
+const WORK_REACH = 14
+const WORK_RANGE = UNIT_RADIUS + WORK_REACH
+const RETRY_DELAY_SECONDS = 1
 const EDGE_GAP = 20
 
 const distance = (x: number, y: number, object: MapObject) => {
@@ -69,8 +71,9 @@ const approach = <Target extends MapObject>(
 
     job.retry -= delta
     if (job.retry > 0) return
-    job.retry = 1
+    job.retry = RETRY_DELAY_SECONDS
     const reserved = state.events.map(event => ({x: event.x, y: event.y, radius: UNIT_RADIUS}))
+    // Первый доступный путь завершает поиск сразу по всем целям и точкам подхода.
     for (const target of targets) {
         for (const point of workPoints(target, unit)) {
             const {x, y} = point
@@ -106,7 +109,9 @@ export const updateGathering = (state: GatheringState, delta: number) => {
             const warehouse = approach(state, unit, job, requested ? [requested] : warehouses, delta)
             if (!warehouse) return true
 
-            for (const type of resourceTypes) warehouse.stock[type] += cargo[type]
+            resourceTypes.forEach(type => {
+                warehouse.stock[type] += cargo[type]
+            })
             unit.cargo = null
             return !!source
         }

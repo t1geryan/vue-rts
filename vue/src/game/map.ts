@@ -3,6 +3,11 @@ import {computed, reactive, shallowRef} from 'vue'
 export const gridSize = 40
 export const tileWidth = 64
 export const tileHeight = 32
+export const cameraSpeed = {min: 200, max: 1200, step: 100, default: 600}
+export const cornerOffsets = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
+
+const DEFAULT_WORLD_WIDTH = 3200
+const DEFAULT_WORLD_HEIGHT = 2400
 
 export type TileMap = {
     size: number
@@ -11,8 +16,8 @@ export type TileMap = {
 }
 export const activeMap = shallowRef<TileMap>()
 export const world = reactive({
-    width: computed(() => activeMap.value ? activeMap.value.size * gridSize : 3200),
-    height: computed(() => activeMap.value ? activeMap.value.size * gridSize : 2400),
+    width: computed(() => activeMap.value ? activeMap.value.size * gridSize : DEFAULT_WORLD_WIDTH),
+    height: computed(() => activeMap.value ? activeMap.value.size * gridSize : DEFAULT_WORLD_HEIGHT),
 })
 
 export const worldToScreen = (x: number, y: number) => {
@@ -50,21 +55,22 @@ type GridLine = {
 }
 
 export const gridLines = computed(() => {
-    const lines: GridLine[] = []
-
-    for (let x = -world.width / 2 + gridSize; x < world.width / 2; x += gridSize) {
-        lines.push({
-            start: worldToScreen(x, -world.height / 2),
-            end: worldToScreen(x, world.height / 2),
+    const {width, height} = world
+    const vertical = Array.from({length: width / gridSize - 1}, (_, index): GridLine => {
+        const x = (index + 1) * gridSize - width / 2
+        return {
+            start: worldToScreen(x, -height / 2),
+            end: worldToScreen(x, height / 2),
             isAxis: x === 0,
-        })
-    }
-    for (let y = -world.height / 2 + gridSize; y < world.height / 2; y += gridSize) {
-        lines.push({
-            start: worldToScreen(-world.width / 2, y),
-            end: worldToScreen(world.width / 2, y),
+        }
+    })
+    const horizontal = Array.from({length: height / gridSize - 1}, (_, index): GridLine => {
+        const y = (index + 1) * gridSize - height / 2
+        return {
+            start: worldToScreen(-width / 2, y),
+            end: worldToScreen(width / 2, y),
             isAxis: y === 0,
-        })
-    }
-    return lines
+        }
+    })
+    return [...vertical, ...horizontal]
 })

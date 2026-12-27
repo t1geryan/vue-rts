@@ -38,7 +38,7 @@
       <g v-for="(type, index) in resourceTypes" :key="type" :transform="`translate(${index * slotWidth} 0)`">
         <title>{{ resourceNames[type] }} · {{ object.stock[type] }}</title>
         <GameModel class="game-object__resource" :model="type" :x="9" :y="14" :scale="0.4"/>
-        <text x="19" y="13.5" font-size="11" fill="#ffe08a">{{ object.stock[type] }}</text>
+        <text :x="STOCK_TEXT_X" y="13.5" font-size="11" fill="#ffe08a">{{ object.stock[type] }}</text>
       </g>
     </g>
   </g>
@@ -64,14 +64,22 @@ const emit = defineEmits<{ select: []; target: [queue: boolean] }>()
 const corners = computed(() => objectCorners(props.object))
 const points = computed(() => corners.value.map(point => `${point.x},${point.y}`).join(' '))
 const center = computed(() => worldToScreen(props.object.x, props.object.y))
-const scale = computed(() => props.object.size * tileWidth / (props.object.kind === 'building' ? 84 : 82))
-const roofHeight = {building: 55.05, warehouse: 41.1, market: 43.5}
-const labelY = computed(() => center.value.y - roofHeight[props.object.kind] * scale.value
-    - (props.object.kind === 'warehouse' ? 28 : 8))
+const modelSizes = {
+  building: {width: 84, roofHeight: 55.05, labelGap: 8},
+  warehouse: {width: 82, roofHeight: 41.1, labelGap: 28},
+  market: {width: 82, roofHeight: 43.5, labelGap: 8},
+}
+const model = computed(() => modelSizes[props.object.kind])
+const scale = computed(() => props.object.size * tileWidth / model.value.width)
+const labelY = computed(() => center.value.y - model.value.roofHeight * scale.value - model.value.labelGap)
+
+const STOCK_TEXT_X = 19
+const MIN_STOCK_DIGITS = 2
+const DIGIT_WIDTH = 6.5
 const slotWidth = computed(() => {
   if (props.object.kind !== 'warehouse') return 0
   const maxAmount = Math.max(...Object.values(props.object.stock))
-  return 19 + Math.max(2, String(maxAmount).length) * 6.5
+  return STOCK_TEXT_X + Math.max(MIN_STOCK_DIGITS, String(maxAmount).length) * DIGIT_WIDTH
 })
 const stockWidth = computed(() => slotWidth.value * resourceTypes.length)
 </script>

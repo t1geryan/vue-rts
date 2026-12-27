@@ -13,8 +13,12 @@ export type Draft = {
     id: string; name: string; size: number; water: boolean[]; placements: Placement[]
     sides: { stock: ResourceStock; aggressive: boolean }[]; player: number
 }
+const DRAFT_ID_WORDS = 4
+const HEX_DIGITS_PER_WORD = 8
+
 export const newDraft = (size: number): Draft => ({
-    id: Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8, '0')).join(''),
+    id: Array.from(crypto.getRandomValues(new Uint32Array(DRAFT_ID_WORDS)),
+        n => n.toString(16).padStart(HEX_DIGITS_PER_WORD, '0')).join(''),
     name: 'Новая карта',
     size,
     water: Array(size * size).fill(false),
@@ -23,12 +27,16 @@ export const newDraft = (size: number): Draft => ({
     player: 1,
 })
 
+export const rectangleCells = (mapSize: number, first: number, width: number, height: number) =>
+    Array.from({length: width * height}, (_, index) => {
+        const row = Math.floor(index / width)
+        const column = index % width
+        return first + row * mapSize + column
+    })
+
 export const footprint = (size: number, p: Placement) => {
-    const cells: number[] = []
-    if (p.cell % size + p.size > size || Math.floor(p.cell / size) + p.size > size) return cells
-    for (let y = 0; y < p.size; y++)
-        for (let x = 0; x < p.size; x++) cells.push(p.cell + y * size + x)
-    return cells
+    if (p.cell % size + p.size > size || Math.floor(p.cell / size) + p.size > size) return []
+    return rectangleCells(size, p.cell, p.size, p.size)
 }
 
 export const toScenario = (d: Draft): Scenario => {
@@ -38,7 +46,7 @@ export const toScenario = (d: Draft): Scenario => {
         reserves: Object.fromEntries(d.sides.map((side, i) => [i + 1, {...side.stock}])),
         units: [], objects: [], aggressiveGroups: d.sides.flatMap((side, i) => side.aggressive ? [i + 1] : []),
     }
-    for (const p of d.placements) {
+    d.placements.forEach(p => {
         const x = (p.cell % d.size + (p.size - d.size) / 2) * gridSize
         const y = (Math.floor(p.cell / d.size) + (p.size - d.size) / 2) * gridSize
         if (isBuildingKind(p.kind)) {
@@ -51,7 +59,7 @@ export const toScenario = (d: Draft): Scenario => {
         } else {
             scenario.objects.push({x, y, size: 1, kind: 'resource', resource: p.kind, remaining: p.amount})
         }
-    }
+    })
     return scenario
 }
 

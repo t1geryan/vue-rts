@@ -4,10 +4,19 @@ import {buildingCost, type Exchange, exchangeQuote, groupStores, spend, starting
 import type {ResourceStock} from '@/game/resources'
 import {emptyStock, type GatherEvent} from '@/game/resources'
 import {
-    type AttackEvent, type AttackTarget, createUnit, type MoveEvent, type Unit, type UnitRole, updateUnit
+    type AttackEvent,
+    type AttackTarget,
+    createUnit,
+    defaultUnitSpeed,
+    type MoveEvent,
+    type Unit,
+    type UnitRole,
+    updateUnit,
 } from '@/game/Unit'
 import {
     type Building,
+    BUILDING_HEALTH_PER_SIZE,
+    buildingSizes,
     canOccupy,
     canPlaceObject,
     distanceToObject,
@@ -91,21 +100,24 @@ const gapTo = (unit: Unit, target: AttackTarget, place: Unit | MapObject) => {
     return Math.hypot(point.x - other.x, point.y - other.y) - UNIT_RADIUS * 2
 }
 
+const APPROACH_RANGE_FACTOR = 0.8
+const MIN_APPROACH_DISTANCE = 1
+
 const approachPoint = (unit: Unit, target: AttackTarget, place: Unit | MapObject) => {
     const from = worldToScreen(unit.x, unit.y)
     const near = nearestPoint(unit.x, unit.y, target, place)
     const to = worldToScreen(near.x, near.y)
     const length = Math.hypot(from.x - to.x, from.y - to.y) || 1
-    const reach = (target.kind === 'unit' ? UNIT_RADIUS * 2 : UNIT_RADIUS) + unit.attackRange * 0.8
+    const reach = (target.kind === 'unit' ? UNIT_RADIUS * 2 : UNIT_RADIUS) + unit.attackRange * APPROACH_RANGE_FACTOR
     return screenToWorld(to.x + (from.x - to.x) / length * reach, to.y + (from.y - to.y) / length * reach)
 }
 
-const AGGRESSION_INTERVAL = 0.5
-const BLOCKED_TIMEOUT = 2
+const AGGRESSION_INTERVAL_SECONDS = 0.5
+const BLOCKED_TIMEOUT_SECONDS = 2
 
 const attackNearestEnemies = (state: GameState, delta: number) => {
     state.aggressionTimer += delta
-    if (state.aggressionTimer < AGGRESSION_INTERVAL) return
+    if (state.aggressionTimer < AGGRESSION_INTERVAL_SECONDS) return
     state.aggressionTimer = 0
 
     const busy = new Set([...state.events.filter(move => !move.scouting), ...state.attacks, ...state.gathering].map(event => event.unitId))
@@ -121,14 +133,14 @@ const attackNearestEnemies = (state: GameState, delta: number) => {
 
         let nearest: AttackTarget | null = null
         let nearestDistance = Infinity
-        for (const {kind, place} of candidates) {
+        candidates.forEach(({kind, place}) => {
             const other = worldToScreen(place.x, place.y)
             const distance = Math.hypot(point.x - other.x, point.y - other.y)
             if (distance < nearestDistance) {
                 nearestDistance = distance
                 nearest = {kind, id: place.id}
             }
-        }
+        })
         if (nearest) {
             state.events = state.events.filter(move => move.unitId !== unit.id)
             state.attacks.push({unitId: unit.id, target: nearest, cooldown: 0})
@@ -248,7 +260,7 @@ const updateAttacks = (state: GameState, delta: number) => {
         if (!planned) return false
         const start = worldToScreen(unit.x, unit.y)
         const finish = worldToScreen(planned.x, planned.y)
-        return Math.hypot(start.x - finish.x, start.y - finish.y) > 1
+        return Math.hypot(start.x - finish.x, start.y - finish.y) > MIN_APPROACH_DISTANCE
     })
 }
 
@@ -314,7 +326,7 @@ export default {
             const point = findFreePosition(object.x, object.y, state.units, state.objects, [], reserved,
                 (x, y) => getTerrain(x, y) === 'land')
             if (!point || !spend(groupStores(state.reserves[object.group], state.objects, object.group), unitCosts[role])) return
-            const speed = role === 'worker' ? 120 : 140
+            const speed = defaultUnitSpeed[role]
             state.units.push(createUnit(state.nextUnitId++, point.x, point.y, speed, 'land', object.group, role))
             updateSight(state)
         },
@@ -380,9 +392,9 @@ export default {
             kind?: Building['kind']
         }) => {
             if (state.winners !== null || !inSight(state.vision[state.playerGroup], building, true) || !canPlaceObject(building, state.units, state.objects)) return
-            if (!Number.isInteger(building.size) || building.size < 1 || building.size > 4) return
+            if (!buildingSizes.includes(building.size)) return
             if (!spend(groupStores(state.reserves[state.playerGroup], state.objects, state.playerGroup), buildingCost(building.size, building.kind))) return
-            const health = 150 * building.size
+            const health = BUILDING_HEALTH_PER_SIZE * building.size
             const object = {...building, id: state.nextObjectId++, group: state.playerGroup, maxHealth: health, health}
             state.objects.push(building.kind === 'warehouse'
                 ? {...object, kind: 'warehouse', stock: emptyStock()}
@@ -400,7 +412,7 @@ export default {
                     getTerrain(x, y) === unit.terrain
                     && canOccupy(x, y, UNIT_RADIUS, state.units, state.objects, [unit.id]))
                 event.blockedTime = status === 'blocked' ? (event.blockedTime ?? 0) + delta : 0
-                if (event.blockedTime > BLOCKED_TIMEOUT) return false
+                if (event.blockedTime > BLOCKED_TIMEOUT_SECONDS) return false
                 if (status === 'arrived' && event.waypoints) event.waypoints.shift()
                 return status !== 'arrived' || !!event.waypoints?.length
             })
@@ -412,7 +424,9 @@ export default {
             updateGathering(state, delta)
             if (entityCount !== state.units.length + state.objects.length) updateSight(state, true)
             const sight = state.vision[state.playerGroup]
-            for (const unit of state.units) if (unit.selected && !inSight(sight, unit)) unit.selected = false
+            state.units.forEach(unit => {
+                if (unit.selected && !inSight(sight, unit)) unit.selected = false
+            })
             if (state.selectedObjectId !== null) {
                 const selected = state.objects.find(item => item.id === state.selectedObjectId)
                 if (!selected || !inSight(sight, selected)) state.selectedObjectId = null

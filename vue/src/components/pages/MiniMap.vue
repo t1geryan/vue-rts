@@ -19,11 +19,12 @@
       <g :transform="inverse">
         <path :d="waterPath" fill="#579daf"/>
       </g>
-      <rect v-for="bridge in activeMap?.bridges" :key="bridge.y" :x="bridge.x - 2 * gridSize" :y="bridge.y - gridSize"
-            :width="4 * gridSize" :height="2 * gridSize" fill="#cfaa71"/>
+      <rect v-for="bridge in activeMap?.bridges" :key="bridge.y"
+            :x="bridge.x - BRIDGE_WIDTH / 2" :y="bridge.y - BRIDGE_HEIGHT / 2"
+            :width="BRIDGE_WIDTH" :height="BRIDGE_HEIGHT" fill="#cfaa71"/>
       <g :transform="inverse" pointer-events="none">
-        <path :d="fog[0]" fill="#1b2530"/>
-        <path :d="fog[1]" fill="#141e27" opacity=".58"/>
+        <path :d="fog[unknown]" fill="#1b2530"/>
+        <path :d="fog[explored]" fill="#141e27" opacity=".58"/>
       </g>
       <g v-for="{ item: object, remembered } in objects" :key="object.id" :opacity="remembered ? .5 : 1">
         <circle v-if="object.kind === 'resource'" :cx="object.x" :cy="object.y" :r="dot * 0.6" fill="#ece1c7"/>
@@ -41,9 +42,9 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue'
 import {useStore} from 'vuex'
-import type {MapEntity} from '@/game/vision'
-import {activeMap, gridSize, screenToWorld, world, worldToScreen} from '@/game/map'
-import {waterPath} from '@/game/terrain'
+import {explored, type MapEntity, unknown} from '@/game/vision'
+import {activeMap, cornerOffsets, screenToWorld, world, worldToScreen} from '@/game/map'
+import {BRIDGE_HEIGHT, BRIDGE_WIDTH, waterPath} from '@/game/terrain'
 import {groupColor} from '@/game/groups'
 import HudIcon from './HudIcon.vue'
 
@@ -62,11 +63,12 @@ const objects = computed(() => props.entities.filter((e): e is Extract<MapEntity
 }> => e.kind === 'object'))
 const units = computed(() => props.entities.filter((e): e is Extract<MapEntity, { kind: 'unit' }> => e.kind === 'unit'))
 const expanded = ref(false)
-const dot = computed(() => world.width / 60)
+const DOT_WIDTH_FRACTION = 1 / 60
+const dot = computed(() => world.width * DOT_WIDTH_FRACTION)
 const a = screenToWorld(1, 0)
 const b = screenToWorld(0, 1)
 const inverse = `matrix(${a.x} ${a.y} ${b.x} ${b.y} 0 0)`
-const visible = computed(() => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([dx, dy]) => {
+const visible = computed(() => cornerOffsets.map(([dx, dy]) => {
   const corner = screenToWorld(props.x + dx * props.width / 2, props.y + dy * props.height / 2)
   return corner.x + ',' + corner.y
 }).join(' '))

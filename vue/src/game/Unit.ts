@@ -7,6 +7,9 @@ export type UnitRole = 'fighter' | 'archer' | 'worker'
 
 export const roleNames: Record<UnitRole, string> = {fighter: 'Мечник', archer: 'Лучник', worker: 'Рабочий'}
 
+export const defaultUnitSpeed: Record<UnitRole, number> = {fighter: 140, archer: 140, worker: 120}
+export const UNIT_CENTER_OFFSET_Y = -10
+
 export type MoveEvent = {
     scouting?: boolean
     unitId: number
@@ -18,7 +21,12 @@ export type MoveEvent = {
 
 export type MoveStatus = 'arrived' | 'moving' | 'blocked'
 
-const STEP_ANGLES = [0, 1, -1, 2, -2, 3, -3].map(index => index * Math.PI / 6)
+// Сначала пробуем идти прямо, затем отклоняемся по очереди в обе стороны.
+const TURN_STEP = Math.PI / 6
+const stepDirections = [0, 1, -1, 2, -2, 3, -3].map(index => ({
+    cos: Math.cos(index * TURN_STEP),
+    sin: Math.sin(index * TURN_STEP),
+}))
 
 export type AttackTarget = {
     kind: 'unit' | 'object'
@@ -90,15 +98,12 @@ export const updateUnit = (
     if (distance === 0) return 'arrived'
 
     const length = Math.min(step, distance)
-    for (const angle of STEP_ANGLES) {
-        const cos = Math.cos(angle)
-        const sin = Math.sin(angle)
+    const moved = stepDirections.some(({cos, sin}) => {
         const nextX = unit.x + (dx * cos - dy * sin) / distance * length
         const nextY = unit.y + (dx * sin + dy * cos) / distance * length
-        if (canMove(nextX, nextY)) {
-            moveTo(unit, nextX, nextY)
-            return 'moving'
-        }
-    }
-    return 'blocked'
+        if (!canMove(nextX, nextY)) return false
+        moveTo(unit, nextX, nextY)
+        return true
+    })
+    return moved ? 'moving' : 'blocked'
 }

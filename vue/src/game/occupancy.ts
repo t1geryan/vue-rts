@@ -1,10 +1,15 @@
 import type {Unit} from './Unit'
-import {gridSize, screenToWorld, world, worldToScreen} from './map'
+import {cornerOffsets, gridSize, screenToWorld, world, worldToScreen} from './map'
 import {overlapsWater} from './terrain'
 import type {ResourceStock, ResourceType} from './resources'
 
 // Collision radius in projected SVG units.
 export const UNIT_RADIUS = 11
+export const COLLISION_TOLERANCE = 0.01
+const MAX_SEARCH_RINGS = 8
+
+export const buildingSizes = [1, 2, 3, 4]
+export const BUILDING_HEALTH_PER_SIZE = 150
 
 type Footprint = {
     x: number
@@ -41,8 +46,7 @@ export const objectHalf = (object: { size: number }) => object.size * gridSize /
 
 export const objectCorners = (object: Point & { size: number }) => {
     const half = objectHalf(object)
-    return [[-1, -1], [1, -1], [1, 1], [-1, 1]]
-        .map(([sx, sy]) => worldToScreen(object.x + sx * half, object.y + sy * half))
+    return cornerOffsets.map(([sx, sy]) => worldToScreen(object.x + sx * half, object.y + sy * half))
 }
 
 const pointToSegment = (point: Point, a: Point, b: Point) => {
@@ -88,12 +92,12 @@ export const canOccupy = (
     const point = worldToScreen(x, y)
     const overlaps = (other: Place) => {
         const otherPoint = worldToScreen(other.x, other.y)
-        return Math.hypot(point.x - otherPoint.x, point.y - otherPoint.y) < radius + other.radius - 0.01
+        return Math.hypot(point.x - otherPoint.x, point.y - otherPoint.y) < radius + other.radius - COLLISION_TOLERANCE
     }
 
     return !units.some(unit => !ignoredUnitIds.includes(unit.id)
             && overlaps({x: unit.x, y: unit.y, radius: UNIT_RADIUS}))
-        && !objects.some(object => distanceToObject(point, point, object) < radius - 0.01)
+        && !objects.some(object => distanceToObject(point, point, object) < radius - COLLISION_TOLERANCE)
         && !reserved.some(overlaps)
 }
 
@@ -128,7 +132,7 @@ export const findFreePosition = (
     const center = worldToScreen(x, y)
     const step = UNIT_RADIUS * 2
 
-    for (let ring = 0; ring <= 8; ring++) {
+    for (let ring = 0; ring <= MAX_SEARCH_RINGS; ring++) {
         for (let dx = -ring; dx <= ring; dx++) {
             for (let dy = -ring; dy <= ring; dy++) {
                 if (Math.max(Math.abs(dx), Math.abs(dy)) !== ring) continue

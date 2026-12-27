@@ -16,7 +16,7 @@
               @focus="() => { hover = plan }" @blur="() => { hover = null }"
               @click="() => choose(plan)">
         <HudModel class="hud-control__model" :model="plan.kind === 'building' ? 'barracks' : plan.kind" :color="color"
-                  :style="{ scale: plan.kind === 'building' ? 0.62 + plan.size * 0.1 : 1 }"/>
+                  :style="{ scale: plan.scale }"/>
         {{ plan.label }}
       </button>
     </div>
@@ -33,20 +33,28 @@
 <script setup lang="ts">
 import {ref} from 'vue'
 import {buildingCost, canAfford, describeCost} from '@/game/economy'
-import {type Building, buildingNames} from '@/game/occupancy'
+import {type Building, buildingNames, buildingSizes} from '@/game/occupancy'
 import type {ResourceStock} from '@/game/resources'
 import HudIcon from './HudIcon.vue'
 import HudModel from './HudModel.vue'
 
 defineProps<{ size: number | null; kind: Building['kind']; stock: ResourceStock; color: string }>()
 const emit = defineEmits<{ build: [size: number, kind: Building['kind']] }>()
+const BASE_ICON_SCALE = 0.62
+const ICON_SCALE_PER_SIZE = 0.1
+
 const makePlan = (size: number, kind: Building['kind']) => {
   const cost = buildingCost(size, kind)
   const label = kind === 'building' ? size + '×' + size : buildingNames[kind]
   const title = buildingNames[kind] + ' ' + size + '×' + size + ' · ' + describeCost(cost)
-  return {kind, size, label, title, cost}
+  const scale = kind === 'building' ? BASE_ICON_SCALE + size * ICON_SCALE_PER_SIZE : 1
+  return {kind, size, label, title, cost, scale}
 }
-const plans = [...[1, 2, 3, 4].map(n => makePlan(n, 'building')), makePlan(2, 'warehouse'), makePlan(2, 'market')]
+const plans = [
+  ...buildingSizes.map(size => makePlan(size, 'building')),
+  makePlan(2, 'warehouse'),
+  makePlan(2, 'market'),
+]
 const hover = ref<ReturnType<typeof makePlan> | null>(null)
 const expanded = ref(false)
 const choose = (plan: ReturnType<typeof makePlan>) => {

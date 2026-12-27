@@ -13,20 +13,25 @@ const ground = (x: number, y: number): Terrain => {
     return map.water[row * map.size + col] ? 'water' : 'land'
 }
 
-// Мост занимает 4 × 2 секции. По настилу можно пройти, но строить на воде нельзя.
+export const BRIDGE_WIDTH = 4 * gridSize
+export const BRIDGE_HEIGHT = 2 * gridSize
+
+// По мосту можно пройти, но строить на воде нельзя.
 export const getTerrain = (x: number, y: number): Terrain => {
     const terrain = ground(x, y)
     if (terrain === 'water' && activeMap.value?.bridges?.some(bridge =>
-        x >= bridge.x - 2 * gridSize && x < bridge.x + 2 * gridSize &&
-        y >= bridge.y - gridSize && y < bridge.y + gridSize)) return 'land'
+        x >= bridge.x - BRIDGE_WIDTH / 2 && x < bridge.x + BRIDGE_WIDTH / 2 &&
+        y >= bridge.y - BRIDGE_HEIGHT / 2 && y < bridge.y + BRIDGE_HEIGHT / 2)) return 'land'
     return terrain
 }
 
 export const overlapsWater = (left: number, top: number, right: number, bottom: number) => {
     if (!activeMap.value) return left < lake.right && right > lake.left && top < lake.bottom && bottom > lake.top
-    for (let y = top + gridSize / 2; y < bottom; y += gridSize)
-        for (let x = left + gridSize / 2; x < right; x += gridSize)
+    for (let y = top + gridSize / 2; y < bottom; y += gridSize) {
+        for (let x = left + gridSize / 2; x < right; x += gridSize) {
             if (ground(x, y) === 'water') return true
+        }
+    }
     return false
 }
 

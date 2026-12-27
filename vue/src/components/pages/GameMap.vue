@@ -72,8 +72,8 @@
          class="game-map__bridge" pointer-events="none">
         <g transform="matrix(1 .5 -1 .5 0 0)">
           <rect x="-72" y="-32" width="144" height="64" fill="#65412c"/>
-          <rect v-for="i in 16" :key="i" :x="(i - 9) * 9" y="-31" width="8" height="60"
-                :fill="i % 3 ? '#c59053' : '#dbab69'"/>
+          <rect v-for="(x, index) in plankPositions" :key="x" :x="x" y="-31" width="8" height="60"
+                :fill="(index + 1) % 3 ? '#c59053' : '#dbab69'"/>
           <path d="M-72 -28H72M-72 27H72" stroke="#794427" stroke-width="5"/>
           <path d="M-72 -30H72M-72 25H72" stroke="#efbd77" stroke-width="2"/>
         </g>
@@ -90,8 +90,8 @@
       </g>
 
       <g class="game-map__fog" pointer-events="none">
-        <path :d="fog[0]" fill="#1b2530" stroke="#1b2530" stroke-width=".6"/>
-        <path :d="fog[1]" fill="#141e27" opacity=".58"/>
+        <path :d="fog[unknown]" fill="#1b2530" stroke="#1b2530" stroke-width=".6"/>
+        <path :d="fog[explored]" fill="#141e27" opacity=".58"/>
       </g>
       <slot/>
     </svg>
@@ -103,7 +103,7 @@
 
 <script setup lang="ts">
 import {computed, onMounted, onUnmounted, ref} from 'vue'
-import type {MapEntity} from '@/game/vision'
+import {explored, type MapEntity, unknown} from '@/game/vision'
 import MiniMap from './MiniMap.vue'
 import {
   activeMap,
@@ -128,6 +128,9 @@ const props = defineProps<{
   speed: number;
   locked: boolean
 }>()
+const PLANK_COUNT = 16
+const PLANK_SPACING = 9
+const plankPositions = Array.from({length: PLANK_COUNT}, (_, index) => (index - PLANK_COUNT / 2) * PLANK_SPACING)
 const bridges = computed(() => activeMap.value?.bridges?.map(p => worldToScreen(p.x, p.y)))
 const grass = [
   [15, 47, .9], [28, 54, .52], [82, 176, 1.1], [136, 166, .55], [116, 22, .58],
@@ -144,8 +147,9 @@ const emit = defineEmits<{
   'select-area': [left: number, top: number, right: number, bottom: number, additive: boolean]
 }>()
 
-const xLabel = worldToScreen(160, 0)
-const yLabel = worldToScreen(0, 160)
+const AXIS_LABEL_DISTANCE = 4 * gridSize
+const xLabel = worldToScreen(AXIS_LABEL_DISTANCE, 0)
+const yLabel = worldToScreen(0, AXIS_LABEL_DISTANCE)
 
 // The inverse SVG matrix accounts for the page position and the camera in viewBox.
 const toWorld = (clientX: number, clientY: number) => {
@@ -181,7 +185,14 @@ const observer = new ResizeObserver(([entry]) => {
   height.value = entry.contentRect.height
 })
 // Leave room for the bottom panel and the resource bar on small screens.
-const initialZoom = () => Math.max(0.7, Math.min(1.35, window.innerWidth / 1360, (window.innerHeight - 290) / 450))
+const zoomLimits = {min: 0.5, max: 2, step: 1.1}
+const initialView = {width: 1360, height: 450, hudHeight: 290, minZoom: 0.7, maxZoom: 1.35}
+
+const initialZoom = () => {
+  const scaleX = window.innerWidth / initialView.width
+  const scaleY = (window.innerHeight - initialView.hudHeight) / initialView.height
+  return Math.max(initialView.minZoom, Math.min(initialView.maxZoom, scaleX, scaleY))
+}
 const zoom = ref(props.startCenter.zoom ?? initialZoom())
 defineExpose({camera: () => ({x: cameraX.value, y: cameraY.value, zoom: zoom.value})})
 const pan = (x: number, y: number) => {
@@ -196,9 +207,11 @@ const svgRef = ref<SVGSVGElement | null>(null)
 
 const onWheel = (event: WheelEvent) => {
   if (event.deltaY === 0) return
-  zoom.value = Math.max(0.5, Math.min(2, zoom.value * (event.deltaY < 0 ? 1.1 : 1 / 1.1)))
+  const factor = event.deltaY < 0 ? zoomLimits.step : 1 / zoomLimits.step
+  zoom.value = Math.max(zoomLimits.min, Math.min(zoomLimits.max, zoom.value * factor))
 }
 
+const DRAG_THRESHOLD_PX = 6
 const selectionStart = ref<{ x: number; y: number; clientX: number; clientY: number } | null>(null)
 const selectionEnd = ref<{ x: number; y: number } | null>(null)
 const isSelecting = ref(false)
@@ -238,7 +251,7 @@ const onMouseMove = (event: MouseEvent) => {
   if (!start) return
   const rect = (svgRef.value?.parentElement as HTMLElement).getBoundingClientRect()
   selectionEnd.value = {x: event.clientX - rect.left, y: event.clientY - rect.top}
-  if (Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY) > 6) {
+  if (Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY) > DRAG_THRESHOLD_PX) {
     isSelecting.value = true
   }
 }
@@ -290,9 +303,12 @@ const clearKeys = () => {
   pressedKeys.clear()
 }
 
+const MAX_FRAME_SECONDS = 0.05
+const MS_PER_SECOND = 1000
+
 const updateFrame = (time: number) => {
   // Clamp the delta to avoid a jump after an inactive tab.
-  const delta = Math.max(0, Math.min((time - previousTime) / 1000, 0.05))
+  const delta = Math.max(0, Math.min((time - previousTime) / MS_PER_SECOND, MAX_FRAME_SECONDS))
   previousTime = time
   if (props.locked) {
     clearKeys()

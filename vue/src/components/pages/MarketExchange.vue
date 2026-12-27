@@ -18,7 +18,8 @@
           </span>
         </label>
         <input v-if="side === 'from'" v-model.number="trade.amount" class="market-exchange__amount hud-field"
-               type="number" aria-label="Количество для обмена" min="2" :max="stock[trade.from]" required>
+               type="number" aria-label="Количество для обмена"
+               :min="MIN_EXCHANGE_AMOUNT" :max="stock[trade.from]" required>
         <output v-else class="market-exchange__output">{{ quote?.received ?? '—' }}</output>
         <small>В запасе {{ stock[trade[side]] }}</small>
       </div>
@@ -37,7 +38,7 @@
 
 <script setup lang="ts">
 import {computed, reactive, ref, watch} from 'vue'
-import {type Exchange, exchangeQuote, MARKET_FEE_PERCENT} from '@/game/economy'
+import {type Exchange, exchangeQuote, MARKET_FEE_PERCENT, MIN_EXCHANGE_AMOUNT} from '@/game/economy'
 import {resourceNames, type ResourceStock} from '@/game/resources'
 import GameModel from './GameModel.vue'
 
@@ -50,7 +51,7 @@ const sides = [
 const trade = reactive<Exchange>({from: 'forest', to: 'gold', amount: 10})
 const quote = computed(() => exchangeQuote(trade))
 const error = computed(() => {
-  if (!quote.value) return 'Введите целое число от 2'
+  if (!quote.value) return 'Введите целое число от ' + MIN_EXCHANGE_AMOUNT
   if (trade.amount > props.stock[trade.from]) return 'Недостаточно ресурсов'
   if (!Number.isSafeInteger(props.stock[trade.to] + quote.value.received)) return 'Превышен лимит запасов'
   return ''

@@ -4,8 +4,8 @@ import type {TileMap} from './map'
 import {type Draft, readDrafts, toScenario} from './editor'
 import type {ResourceStock} from './resources'
 import {emptyStock} from './resources'
-import {createUnit, type UnitRole} from './Unit'
-import {type Building, type MapObject, type ResourceNode, snapObject} from './occupancy'
+import {createUnit, defaultUnitSpeed, type UnitRole} from './Unit'
+import {type Building, BUILDING_HEALTH_PER_SIZE, type MapObject, type ResourceNode, snapObject} from './occupancy'
 import type {Terrain} from './terrain'
 
 type UnitSetup = {
@@ -35,10 +35,13 @@ export type Scenario = {
     aggressiveGroups: number[]
 }
 
+const SQUAD_COLUMNS = 2
+const SQUAD_SPACING = 60
+
 const squad = (x: number, y: number, group: number, count: number, extra: Partial<UnitSetup> = {}) =>
     Array.from({length: count}, (_, index) => ({
-        x: x + (index % 2) * 60,
-        y: y + Math.floor(index / 2) * 60,
+        x: x + (index % SQUAD_COLUMNS) * SQUAD_SPACING,
+        y: y + Math.floor(index / SQUAD_COLUMNS) * SQUAD_SPACING,
         group,
         ...extra,
     }))
@@ -109,8 +112,8 @@ try {
 
 export const createScenario = (scenario: Scenario) => {
     const units = scenario.units.map((setup, index) => {
-        const unit = createUnit(index + 1, setup.x, setup.y, setup.speed ?? (setup.role === 'worker' ? 120 : 140),
-            setup.terrain, setup.group, setup.role)
+        const speed = setup.speed ?? defaultUnitSpeed[setup.role ?? 'fighter']
+        const unit = createUnit(index + 1, setup.x, setup.y, speed, setup.terrain, setup.group, setup.role)
         unit.maxHealth = unit.health = setup.health ?? unit.health
         unit.power = setup.power ?? unit.power
         unit.attackSpeed = setup.attackSpeed ?? unit.attackSpeed
@@ -119,7 +122,7 @@ export const createScenario = (scenario: Scenario) => {
     const objects: MapObject[] = scenario.objects.map((setup, index) => {
         const location = snapObject(setup.x, setup.y, setup.size)
         if (setup.kind === 'resource') return {...setup, ...location, id: index + 1}
-        const health = 150 * setup.size
+        const health = BUILDING_HEALTH_PER_SIZE * setup.size
         const building = {
             id: index + 1,
             ...location,

@@ -1,7 +1,10 @@
 <template>
   <div class="health-bar" role="progressbar" aria-label="Здоровье" :aria-valuenow="health" :aria-valuemax="max">
     <div class="health-bar__fill"
-         :class="{ 'health-bar__fill--low': percent <= 50, 'health-bar__fill--critical': percent <= 25 }"
+         :class="{
+           'health-bar__fill--low': percent <= LOW_HEALTH_PERCENT,
+           'health-bar__fill--critical': percent <= CRITICAL_HEALTH_PERCENT
+         }"
          :style="{ width: percent + '%' }"/>
     <b class="health-bar__label">{{ health }} / {{ max }}</b>
   </div>
@@ -9,6 +12,9 @@
 
 <script setup lang="ts">
 import {computed} from 'vue'
+
+const LOW_HEALTH_PERCENT = 50
+const CRITICAL_HEALTH_PERCENT = 25
 
 const props = defineProps<{ health: number; max: number }>()
 const percent = computed(() => props.health / props.max * 100)

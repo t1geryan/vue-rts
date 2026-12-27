@@ -141,8 +141,9 @@ import GameMenu from './GameMenu.vue'
 import GameDialog from './GameDialog.vue'
 import GameResource from '@/components/pages/GameResource.vue'
 import type {AttackEvent, AttackTarget, MoveEvent, Unit, UnitRole} from '@/game/Unit'
+import {UNIT_CENTER_OFFSET_Y} from '@/game/Unit'
 import {type Building, canPlaceObject, type MapObject, objectCorners, snapObject, UNIT_RADIUS} from '@/game/occupancy'
-import {screenToWorld, world, worldToScreen} from '@/game/map'
+import {cameraSpeed, screenToWorld, world, worldToScreen} from '@/game/map'
 import {groupColor, groupName} from '@/game/groups'
 import {isEnemy} from '@/game/diplomacy'
 import DiplomacyHud from '@/components/pages/DiplomacyHud.vue'
@@ -157,7 +158,7 @@ const round = ref(0)
 const grid = ref(true)
 const axes = ref(false)
 const health = ref(true)
-const speed = ref(600)
+const speed = ref(cameraSpeed.default)
 const mode = ref<Order | null>(null)
 const units = computed(() => store.state.game.units as Unit[])
 const objects = computed(() => store.state.game.objects as MapObject[])
@@ -429,8 +430,8 @@ const selectArea = (left: number, top: number, right: number, bottom: number, ad
   const ids = units.value.filter(unit => {
     if (unit.group !== playerGroup.value) return false
     const point = worldToScreen(unit.x, unit.y)
-    return point.x >= left && point.x <= right
-        && point.y - 10 >= top && point.y - 10 <= bottom
+    const centerY = point.y + UNIT_CENTER_OFFSET_Y
+    return point.x >= left && point.x <= right && centerY >= top && centerY <= bottom
   }).map(unit => unit.id)
   const previous = additive ? selectedUnits.value.map(unit => unit.id) : []
   selectIds([...new Set([...previous, ...ids])])

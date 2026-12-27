@@ -11,6 +11,9 @@ export type Sight = {
 export type NationSight = Record<number, Sight>
 export const unknown = 0, explored = 1, visible = 2
 
+const UNIT_SIGHT_TILES = 5
+const BUILDING_SIGHT_TILES = 4
+
 const columns = () => world.width / gridSize
 const rows = () => world.height / gridSize
 const column = (x: number) => Math.min(columns() - 1, Math.max(0, Math.floor((x + world.width / 2) / gridSize)))
@@ -42,20 +45,20 @@ export const updateSight = (state: {
     vision: NationSight
 }, objectsChanged = false) => {
     const width = columns(), height = rows()
-    for (const [key, sight] of Object.entries(state.vision)) {
+    Object.entries(state.vision).forEach(([key, sight]) => {
         const group = Number(key)
         const sources = [
-            ...state.units.filter(u => u.group === group).map(u => ({...bounds(u), radius: 5})),
+            ...state.units.filter(u => u.group === group).map(u => ({...bounds(u), radius: UNIT_SIGHT_TILES})),
             ...state.objects.flatMap(o => o.kind !== 'resource' && o.group === group ? [{
                 ...bounds(o),
-                radius: 4
+                radius: BUILDING_SIGHT_TILES
             }] : []),
         ]
         const signature = sources.map(s => [s.left, s.top, s.right, s.bottom, s.radius].join(',')).join(';')
-        if (signature === sight.sources && !objectsChanged) continue
+        if (signature === sight.sources && !objectsChanged) return
         if (signature !== sight.sources) {
             const tiles = sight.tiles.map(value => value === unknown ? unknown : explored)
-            for (const s of sources) {
+            sources.forEach(s => {
                 for (let y = Math.max(0, s.top - s.radius); y <= Math.min(height - 1, s.bottom + s.radius); y++) {
                     for (let x = Math.max(0, s.left - s.radius); x <= Math.min(width - 1, s.right + s.radius); x++) {
                         const dx = Math.max(0, s.left - x, x - s.right)
@@ -63,29 +66,31 @@ export const updateSight = (state: {
                         if (dx * dx + dy * dy <= s.radius * s.radius) tiles[y * width + x] = visible
                     }
                 }
-            }
+            })
             sight.tiles = tiles
             sight.sources = signature
         }
-        for (const obj of state.objects) {
-            if ((obj.kind !== 'resource' && obj.group === group) || sight.memory.has(obj.id) || !inSight(sight, obj)) continue
+        state.objects.forEach(obj => {
+            if ((obj.kind !== 'resource' && obj.group === group) || sight.memory.has(obj.id) || !inSight(sight, obj)) return
             // Only the static model is rendered from memory. Never retain a live stock reference.
             sight.memory.set(obj.id, obj.kind === 'warehouse' ? {...obj, stock: {...obj.stock}} : {...obj})
-        }
+        })
         const liveIds = new Set(state.objects.map(object => object.id))
-        for (const [id, remembered] of sight.memory) {
+        sight.memory.forEach((remembered, id) => {
             if (inSight(sight, remembered) && !liveIds.has(id)) sight.memory.delete(id)
-        }
-    }
+        })
+    })
 }
 
 export const createVision = (groups: number[], units: Unit[], objects: MapObject[]): NationSight => {
     const vision: NationSight = {}
-    for (const group of groups) vision[group] = {
-        tiles: new Uint8Array(rows() * columns()),
-        sources: '',
-        memory: new Map()
-    }
+    groups.forEach(group => {
+        vision[group] = {
+            tiles: new Uint8Array(rows() * columns()),
+            sources: '',
+            memory: new Map()
+        }
+    })
     updateSight({vision, units, objects})
     return vision
 }
@@ -115,12 +120,14 @@ export type MapEntity =
 
 export const knownEntities = (sight: Sight, units: Unit[], objects: MapObject[]): MapEntity[] => {
     const entities: MapEntity[] = []
-    for (const item of objects) if (inSight(sight, item)) entities.push({kind: 'object', item, remembered: false})
-    for (const item of sight.memory.values()) if (!inSight(sight, item)) entities.push({
-        kind: 'object',
-        item,
-        remembered: true
+    objects.forEach(item => {
+        if (inSight(sight, item)) entities.push({kind: 'object', item, remembered: false})
     })
-    for (const item of units) if (inSight(sight, item)) entities.push({kind: 'unit', item, remembered: false})
+    sight.memory.forEach(item => {
+        if (!inSight(sight, item)) entities.push({kind: 'object', item, remembered: true})
+    })
+    units.forEach(item => {
+        if (inSight(sight, item)) entities.push({kind: 'unit', item, remembered: false})
+    })
     return entities.sort((a, b) => a.item.x + a.item.y - b.item.x - b.item.y)
 }

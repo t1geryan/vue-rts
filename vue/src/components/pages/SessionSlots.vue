@@ -23,12 +23,13 @@ import {type Camera, readSession, restoreSession, saveSession} from '@/game/sess
 const props = defineProps<{ camera: () => Camera }>()
 const emit = defineEmits<{ loaded: [camera: Camera] }>()
 const store = useStore()
-const slot = ref(1)
+const slotIds = [1, 2, 3]
+const slot = ref(slotIds[0])
 const labels = ref<(string | null)[]>([])
 const message = ref('')
 
 const refresh = () => {
-  labels.value = [1, 2, 3].map(id => {
+  labels.value = slotIds.map(id => {
     try {
       const save = readSession(id)
       return save ? save.game.scenario.name + ' · ' + new Date(save.savedAt).toLocaleString('ru-RU') : null

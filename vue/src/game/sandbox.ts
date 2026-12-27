@@ -3,15 +3,22 @@ import type {ResourceType} from './resources'
 import {gridSize} from './map'
 
 const size = 80
-const riverX = (y: number) => 14 + Math.round(2.5 * Math.sin(y / 4) + Math.cos(y / 2))
+// Размеры и положение водоёмов заданы в клетках относительно центра карты.
+const river = {centerX: 14, halfWidth: 2, bend: 2.5, bendScale: 4, rippleScale: 2}
+const lake = {x: -7, y: 7, radiusX: 6, radiusY: 5}
+const bay = {x: -3, y: 9, radiusSquared: 10}
+
+const riverX = (y: number) => river.centerX + Math.round(
+    river.bend * Math.sin(y / river.bendScale) + Math.cos(y / river.rippleScale)
+)
 const bridges = [-25, -5, 25].map(y => ({x: riverX(y) * gridSize, y: y * gridSize}))
 const water = Array.from({length: size * size}, (_, index) => {
     // Координаты центра клетки относительно центра карты, в секциях.
     const x = index % size + 0.5 - size / 2
     const y = Math.floor(index / size) + 0.5 - size / 2
-    const lake = ((x + 7) / 6) ** 2 + ((y - 7) / 5) ** 2 < 1
-        || (x + 3) ** 2 + (y - 9) ** 2 < 10
-    return lake || Math.abs(x - riverX(y)) < 2
+    const inLake = ((x - lake.x) / lake.radiusX) ** 2 + ((y - lake.y) / lake.radiusY) ** 2 < 1
+    const inBay = (x - bay.x) ** 2 + (y - bay.y) ** 2 < bay.radiusSquared
+    return inLake || inBay || Math.abs(x - riverX(y)) < river.halfWidth
 })
 
 const deposit = (resource: ResourceType, x: number, y: number, remaining: number) =>
@@ -49,18 +56,19 @@ export const sandbox: Scenario = {
 }
 
 // Четыре базы вокруг игрока. В углах карты остаются нейтральные ресурсы.
+const BASE_DISTANCE = 1120
 const sites = [
-    {group: 2, x: -1120, y: 0},
-    {group: 3, x: 0, y: -1120},
-    {group: 4, x: 0, y: 1120},
-    {group: 5, x: 1120, y: 0},
-    {x: -1120, y: -1120},
-    {x: 1120, y: -1120},
-    {x: -1120, y: 1120},
-    {x: 1120, y: 1120},
+    {group: 2, x: -BASE_DISTANCE, y: 0},
+    {group: 3, x: 0, y: -BASE_DISTANCE},
+    {group: 4, x: 0, y: BASE_DISTANCE},
+    {group: 5, x: BASE_DISTANCE, y: 0},
+    {x: -BASE_DISTANCE, y: -BASE_DISTANCE},
+    {x: BASE_DISTANCE, y: -BASE_DISTANCE},
+    {x: -BASE_DISTANCE, y: BASE_DISTANCE},
+    {x: BASE_DISTANCE, y: BASE_DISTANCE},
 ]
 
-for (const {group, x, y} of sites) {
+sites.forEach(({group, x, y}) => {
     const dx = x > 0 ? -1 : 1
     const dy = y > 0 ? -1 : 1
     sandbox.objects.push(
@@ -71,7 +79,7 @@ for (const {group, x, y} of sites) {
         deposit('gold', x + dx * 260, y + dy * 260, 35),
     )
 
-    if (!group) continue
+    if (!group) return
     sandbox.units.push(
         {group, x: x + dx * 100, y: y + dy * 100},
         {group, x: x - dx * 60, y: y + dy * 140, role: 'archer'},
@@ -81,4 +89,4 @@ for (const {group, x, y} of sites) {
         {group, x, y, size: 2},
         {group, x: x + dx * 200, y: y - dy * 40, size: 2, kind: 'warehouse'},
     )
-}
+})

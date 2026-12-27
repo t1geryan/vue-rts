@@ -34,7 +34,7 @@
       <path d="M 22 0 L 16 -3 L 16 3 Z" fill="#ffe08a"/>
     </g>
     <ellipse rx="12" ry="4" fill="#19261e" opacity="0.42" pointer-events="none"/>
-    <circle cy="-10" :r="UNIT_RADIUS" fill="transparent"/>
+    <circle :cy="UNIT_CENTER_OFFSET_Y" :r="UNIT_RADIUS" fill="transparent"/>
     <GameModel
         :model="model"
         :view="unit.facing"
@@ -59,7 +59,7 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import GameModel from './GameModel.vue'
-import {type MoveEvent, roleNames, type Unit} from '@/game/Unit'
+import {type MoveEvent, roleNames, type Unit, UNIT_CENTER_OFFSET_Y} from '@/game/Unit'
 import {UNIT_RADIUS} from '@/game/occupancy'
 import {worldToScreen} from '@/game/map'
 import {groupColor} from '@/game/groups'
@@ -78,7 +78,9 @@ const emit = defineEmits<{ select: [additive: boolean]; target: [queue: boolean]
 const unitScreen = computed(() => worldToScreen(props.unit.x, props.unit.y))
 const gatherProgress = computed(() => Math.min(1, (props.gatherElapsed ?? 0) / GATHER_INTERVAL))
 const showHealth = computed(() => props.unit.selected || (props.health && props.unit.health < props.unit.maxHealth))
-const gatherBarY = computed(() => showHealth.value ? -48 : -41)
+const GATHER_BAR_Y = -41
+const HEALTH_BAR_SPACE = 7
+const gatherBarY = computed(() => showHealth.value ? GATHER_BAR_Y - HEALTH_BAR_SPACE : GATHER_BAR_Y)
 const model = computed(() => {
   if (props.unit.terrain === 'water') return 'boat'
   if (props.unit.role === 'worker') return props.unit.cargo ? 'worker-loaded' : 'worker'

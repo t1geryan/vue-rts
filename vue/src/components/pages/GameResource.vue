@@ -31,7 +31,9 @@ import {resourceNames} from '@/game/resources'
 
 const props = defineProps<{ node: ResourceNode; remembered?: boolean }>()
 const emit = defineEmits<{ gather: []; select: [] }>()
-const labelWidth = computed(() => 10 + String(props.node.remaining).length * 7)
+const LABEL_PADDING = 5
+const DIGIT_WIDTH = 7
+const labelWidth = computed(() => 2 * LABEL_PADDING + String(props.node.remaining).length * DIGIT_WIDTH)
 const center = computed(() => worldToScreen(props.node.x, props.node.y))
 const points = computed(() => objectCorners(props.node).map(point => `${point.x},${point.y}`).join(' '))
 </script>
