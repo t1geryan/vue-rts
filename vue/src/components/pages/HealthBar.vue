@@ -1,21 +1,27 @@
 <template>
-  <div class="health" role="progressbar" aria-label="Здоровье" :aria-valuenow="health" :aria-valuemax="max">
-    <div class="health__fill" :class="{ 'health__fill--low': percent <= 50, 'health__fill--critical': percent <= 25 }" :style="{ width: percent + '%' }" />
-    <b>{{ health }} / {{ max }}</b>
+  <div class="health-bar" role="progressbar" aria-label="Здоровье" :aria-valuenow="health" :aria-valuemax="max">
+    <div class="health-bar__fill"
+         :class="{
+           'health-bar__fill--low': percent <= LOW_HEALTH_PERCENT,
+           'health-bar__fill--critical': percent <= CRITICAL_HEALTH_PERCENT
+         }"
+         :style="{ width: percent + '%' }"/>
+    <b class="health-bar__label">{{ health }} / {{ max }}</b>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import {computed} from 'vue'
+
+const LOW_HEALTH_PERCENT = 50
+const CRITICAL_HEALTH_PERCENT = 25
 
 const props = defineProps<{ health: number; max: number }>()
 const percent = computed(() => props.health / props.max * 100)
 </script>
 
 <style scoped lang="scss">
-@use '@/assets/styles/variables' as ui;
-
-.health {
+.health-bar {
   position: relative;
   margin-top: 7px;
   width: clamp(110px, 9.5vw, 156px);
@@ -41,12 +47,12 @@ const percent = computed(() => props.health / props.max * 100)
     }
   }
 
-  b {
+  &__label {
     position: absolute;
     inset: 0;
     display: grid;
     place-items: center;
-    font: bold 12px ui.$font;
+    font: bold 12px 'Trebuchet MS', Arial, sans-serif;
     color: #fffbe6;
     text-shadow: 0 1px 2px #000, 0 0 4px #000;
   }

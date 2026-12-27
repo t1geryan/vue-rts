@@ -1,115 +1,128 @@
 <template>
-  <main class="editor">
-    <header><h1>Редактор карты</h1><RouterLink to="/">К игре</RouterLink></header>
-    <VictorySettings v-model="launchRule" />
+  <main class="map-editor">
+    <header class="map-editor__header">
+      <h1>Редактор карты</h1>
+      <RouterLink class="app-link map-editor__link" to="/">К игре</RouterLink>
+    </header>
+    <VictorySettings v-model="launchRule"/>
     <template v-if="!draft">
-      <form class="editor__bar" @submit.prevent="() => create()">
-        <label>Секций на сторону <input v-model.number="size" type="number" min="1" max="80" required></label>
-        <button>Создать карту {{ size }} × {{ size }}</button>
+      <form class="map-editor__bar" @submit.prevent="() => create()">
+        <label>Секций на сторону
+          <input v-model.number="size" class="map-editor__number" type="number" min="1" :max="MAX_MAP_SIZE" required>
+        </label>
+        <button class="map-editor__button">Создать карту {{ size }} × {{ size }}</button>
       </form>
       <section v-if="library.length">
         <h2>Сохранённые карты</h2>
-        <div v-for="item in library" :key="item.id" class="editor__bar">
+        <div v-for="item in library" :key="item.id" class="map-editor__bar">
           <strong>{{ item.name }}</strong><span>{{ item.size }} × {{ item.size }}</span>
-          <button @click="() => openDraft(item)">Редактировать</button>
-          <button :disabled="!validRule(launchRule)" @click="() => launch(item)">Запустить</button>
-          <button @click="() => remove(item)">Удалить</button>
+          <button class="map-editor__button" @click="() => openDraft(item)">Редактировать</button>
+          <button class="map-editor__button" :disabled="!validRule(launchRule)" @click="() => launch(item)">
+            Запустить
+          </button>
+          <button class="map-editor__button" @click="() => remove(item)">Удалить</button>
         </div>
       </section>
     </template>
     <template v-else>
-      <div class="editor__bar">
+      <div class="map-editor__bar">
         <label>Название <input v-model.trim="draft.name" maxlength="80"></label>
         <strong>{{ draft.size }} × {{ draft.size }}</strong>
-        <button @click="() => save(false)">Сохранить</button>
-        <button :disabled="!validRule(launchRule)" @click="() => save(true)">Сохранить и играть</button>
-        <button @click="() => close()">К списку карт</button>
+        <button class="map-editor__button" @click="() => save(false)">Сохранить</button>
+        <button class="map-editor__button" :disabled="!validRule(launchRule)" @click="() => save(true)">
+          Сохранить и играть
+        </button>
+        <button class="map-editor__button" @click="() => close()">К списку карт</button>
       </div>
-      <div class="editor__layout">
-        <aside>
-          <fieldset>
+      <div class="map-editor__layout">
+        <aside class="map-editor__sidebar">
+          <fieldset class="map-editor__group">
             <legend>Размещение</legend>
-            <label>Инструмент
-              <select v-model="brush">
-                <option value="land">Суша</option><option value="water">Вода</option>
+            <label class="map-editor__field map-editor__field--stacked">Инструмент
+              <select v-model="brush" class="map-editor__select">
+                <option value="land">Суша</option>
+                <option value="water">Вода</option>
                 <option v-for="(label, kind) in pieces" :key="kind" :value="kind">{{ label }}</option>
                 <option value="erase">Убрать объект или персонажа</option>
               </select>
             </label>
-            <label v-if="brush in roleNames || brush === 'boat' || buildingBrush">Владелец
-              <select v-model.number="owner"><option v-for="(_, i) in draft.sides" :key="i" :value="i + 1">{{ groupName(i + 1) }}</option></select>
+            <label v-if="brush in roleNames || brush === 'boat' || buildingBrush"
+                   class="map-editor__field map-editor__field--stacked">Владелец
+              <select v-model.number="owner" class="map-editor__select">
+                <option v-for="(_, i) in draft.sides" :key="i" :value="i + 1">{{ groupName(i + 1) }}</option>
+              </select>
             </label>
-            <label v-if="buildingBrush">Сторона здания
-              <select v-model.number="span"><option v-for="n in 4" :key="n" :value="n">{{ n }}</option></select>
+            <label v-if="buildingBrush" class="map-editor__field map-editor__field--stacked">Сторона здания
+              <select v-model.number="span" class="map-editor__select">
+                <option v-for="n in buildingSizes" :key="n" :value="n">{{ n }}</option>
+              </select>
             </label>
-            <label v-if="brush in resourceNames">Количество ресурса <input v-model.number="amount" type="number" min="1"></label>
-            <p v-if="terrainBrush">Протяните от одного угла до другого и отпустите, чтобы залить область. Клик меняет одну клетку.</p>
-            <p v-else-if="buildingBrush">Наведите на центр здания и нажмите, чтобы разместить. Красная рамка показывает, где строительство невозможно.</p>
-            <p v-else>Нажмите клетку для размещения.</p>
+            <label v-if="brush in resourceNames" class="map-editor__field">Количество ресурса
+              <input v-model.number="amount" class="map-editor__number" type="number" min="1">
+            </label>
+            <p v-if="terrainBrush">Зажмите ЛКМ, чтобы рисовать по клеткам. Для заливки прямоугольника зажмите ПКМ,
+              протяните от угла до угла и отпустите. На сенсорном экране протяните пальцем для заливки.</p>
+            <p v-else-if="brush === 'erase'">Нажмите на объект или проведите по карте с зажатой левой кнопкой мыши,
+              чтобы убрать несколько объектов.</p>
+            <p v-else>Нажмите на клетку или зажмите левую кнопку мыши и ведите по карте. Объекты появятся по пути
+              курсора. Занятые клетки пропускаются.</p>
+            <p v-if="buildingBrush">Курсор указывает на центр здания. Красная рамка показывает, где строить нельзя.</p>
           </fieldset>
-          <fieldset>
+          <fieldset class="map-editor__group">
             <legend>Нации и начальные запасы</legend>
-            <label>Играть за
-              <select v-model.number="draft.player"><option v-for="(_, i) in draft.sides" :key="i" :value="i + 1">{{ groupName(i + 1) }}</option></select>
+            <label class="map-editor__field map-editor__field--stacked">Играть за
+              <select v-model.number="draft.player" class="map-editor__select">
+                <option v-for="(_, i) in draft.sides" :key="i" :value="i + 1">{{ groupName(i + 1) }}</option>
+              </select>
             </label>
-            <details v-for="(side, i) in draft.sides" :key="i" :open="i === 0">
-              <summary :style="{ color: groupColor(i + 1) }">{{ groupName(i + 1) }} · {{ i + 1 === draft.player ? 'свои' : 'враги' }}</summary>
-              <label><input v-model="side.aggressive" type="checkbox"> Автоатака</label>
-              <label v-for="(name, key) in resourceNames" :key="key">{{ name }}
-                <input v-model.number="side.stock[key]" type="number" min="0">
+            <details v-for="(side, i) in draft.sides" :key="i" class="map-editor__nation" :open="i === 0">
+              <summary class="map-editor__summary" :style="{ color: groupColor(i + 1) }">{{ groupName(i + 1) }} ·
+                {{ i + 1 === draft.player ? 'свои' : 'враги' }}
+              </summary>
+              <label class="map-editor__field">
+                <input v-model="side.aggressive" type="checkbox"> Автоатака
+              </label>
+              <label v-for="(name, key) in resourceNames" :key="key" class="map-editor__field">{{ name }}
+                <input v-model.number="side.stock[key]" class="map-editor__number" type="number" min="0">
               </label>
             </details>
-            <button v-if="draft.sides.length < nationCount"
-              @click="() => draft.sides.push({ stock: startingStock(), aggressive: true })">Добавить нацию</button>
+            <button v-if="draft.sides.length < nationCount" class="map-editor__button"
+                    @click="() => addNation()">Добавить нацию
+            </button>
           </fieldset>
         </aside>
-        <div class="editor__scroll">
-          <div
-            class="editor__grid"
-            :class="{ 'editor__grid--drawing': terrainBrush }"
-            :style="{ '--columns': draft.size }"
-            @pointerdown="(event) => startFill(event)"
-            @pointermove="(event) => moveFill(event)"
-            @pointerup="(event) => finishFill(event)"
-            @pointerleave="() => hoverCell = null"
-            @focusout="() => hoverCell = null"
-            @lostpointercapture="(event) => cancelFill(event)"
-            @pointercancel="(event) => cancelFill(event)"
-            @keydown.esc="() => selection = null"
-          >
-            <button
-              v-for="(wet, cell) in draft.water"
-              :key="cell"
-              class="editor__cell"
-              :data-cell="cell"
-              @pointerenter="() => buildingBrush && (hoverCell = cell)"
-              @focus="() => buildingBrush && (hoverCell = cell)"
-              :class="{ 'editor__cell--water': wet }"
-              :style="{ color: occupantColor(cell) }"
-              :title="cellLabel(cell)"
-              :aria-label="cellLabel(cell)"
-              @click="(event) => (!terrainBrush || event.detail === 0) && paint(cell)"
-            >
+        <div class="map-editor__scroll">
+          <div class="map-editor__grid" :class="{ 'map-editor__grid--drawing': terrainBrush }"
+               :style="{ gridTemplateColumns: 'repeat(' + draft.size + ', 2.4rem)' }"
+               @pointerdown="(e) => startDrawing(e)"
+               @pointermove="(e) => moveDrawing(e)"
+               @pointerup="(e) => finishDrawing(e)"
+               @contextmenu="(e) => terrainBrush && e.preventDefault()"
+               @pointerleave="() => { hoverCell = null }"
+               @focusout="() => { hoverCell = null }"
+               @lostpointercapture="(e) => cancelDrawing(e)"
+               @pointercancel="(e) => cancelDrawing(e)"
+               @keydown.esc="() => { drawing = null }">
+            <button v-for="(wet, cell) in draft.water" :key="cell" class="map-editor__cell"
+                    :data-cell="cell"
+                    @pointerenter="() => previewCell(cell)" @focus="() => previewCell(cell)"
+                    :class="{ 'map-editor__cell--water': wet }" :style="{ color: occupantColor(cell) }"
+                    :title="cellLabel(cell)" :aria-label="cellLabel(cell)"
+                    @click="(e) => onCellClick(e, cell)">
               {{ occupants[cell] ? signs[occupants[cell].kind] : wet ? '≈' : '' }}
             </button>
-            <div
-              v-if="buildingPreview"
-              class="editor__preview editor__preview--building"
-              :class="{ 'editor__preview--blocked': !buildingPreview.valid }"
-              :style="{
-                '--x': buildingPreview.x, '--y': buildingPreview.y,
-                '--width': buildingPreview.visibleSize, '--height': buildingPreview.visibleSize
-              }"
-            >
-              <span>{{ buildingPreview.valid ? '✓' : '×' }} {{ pieces[buildingPreview.p.kind] }} {{ span }}×{{ span }}</span>
+            <div v-if="buildingPreview" class="map-editor__preview map-editor__preview--building"
+                 :class="{ 'map-editor__preview--blocked': !buildingPreview.valid }"
+                 :style="{ left: buildingPreview.x * 100 / draft.size + '%', top: buildingPreview.y * 100 / draft.size + '%',
+                         width: buildingPreview.visibleSize * 100 / draft.size + '%', height: buildingPreview.visibleSize * 100 / draft.size + '%' }">
+              <span class="map-editor__caption">
+                {{ buildingPreview.valid ? '✓' : '×' }} {{ pieces[buildingPreview.p.kind] }} {{ span }}×{{ span }}
+              </span>
             </div>
-            <div
-              v-if="area"
-              class="editor__preview"
-              :class="{ 'editor__preview--wet': brush === 'water' }"
-              :style="{ '--x': area.x, '--y': area.y, '--width': area.width, '--height': area.height }"
-            >
-              <span>{{ area.width }}×{{ area.height }}</span>
+            <div v-if="area" class="map-editor__preview" :class="{ 'map-editor__preview--water': brush === 'water' }"
+                 :style="{ left: area.x * 100 / draft.size + '%', top: area.y * 100 / draft.size + '%',
+                         width: area.width * 100 / draft.size + '%', height: area.height * 100 / draft.size + '%' }">
+              <span class="map-editor__caption">{{ area.width }}×{{ area.height }}</span>
             </div>
           </div>
         </div>
@@ -120,17 +133,39 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { useRouter, onBeforeRouteLeave } from 'vue-router'
-import { useStore } from 'vuex'
-import { groupColor, groupName, nationCount } from '@/game/groups'
-import { resourceNames } from '@/game/resources'
-import { startingStock } from '@/game/economy'
-import { roleNames } from '@/game/Unit'
-import { pieces, isBuildingKind, footprint, newDraft, stockValid, type Draft, type Placement, type Piece } from '@/game/editor'
+import {computed, ref} from 'vue'
+import {onBeforeRouteLeave, useRouter} from 'vue-router'
+import {useStore} from 'vuex'
+import {groupColor, groupName, nationCount} from '@/game/groups'
+import {resourceNames} from '@/game/resources'
+import {startingStock} from '@/game/economy'
+import {roleNames} from '@/game/Unit'
+import {buildingSizes} from '@/game/occupancy'
+import {refreshScenarios, scenarios} from '@/game/scenarios'
+import {
+  deleteDraft,
+  type Draft,
+  footprint,
+  isBuildingKind,
+  newDraft,
+  type Piece,
+  pieces,
+  type Placement,
+  readDrafts,
+  rectangleCells,
+  stockValid,
+  strokeCells,
+  writeDraft
+} from '@/game/editor'
 
 import VictorySettings from './VictorySettings.vue'
-import { defaultRule, validRule } from '@/game/victory'
+import {defaultRule, validRule} from '@/game/victory'
+
+const MAX_MAP_SIZE = 80
+const DEFAULT_MAP_SIZE = 16
+const DEFAULT_RESOURCE_AMOUNT = 25
+const LEFT_BUTTON = 0
+const RIGHT_BUTTON = 2
 
 const launchRule = ref(defaultRule())
 const router = useRouter()
@@ -138,84 +173,114 @@ const store = useStore()
 const draft = ref<Draft | null>(null)
 const library = ref<Draft[]>([])
 const message = ref('')
-const refreshLibrary = () => Promise.resolve()
-  .then(() => store.dispatch('readDrafts'))
-  .then((drafts: Draft[]) => {
-    library.value = drafts
-  })
-  .catch(() => {
-    message.value = 'Не удалось прочитать сохранённые карты.'
-  })
-refreshLibrary()
-const size = ref(16)
+try {
+  library.value = readDrafts()
+} catch {
+  message.value = 'Не удалось прочитать сохранённые карты.'
+}
+const size = ref(DEFAULT_MAP_SIZE)
 const owner = ref(1)
 const span = ref(1)
-const amount = ref(25)
+const amount = ref(DEFAULT_RESOURCE_AMOUNT)
 const brush = ref<Piece | 'land' | 'water' | 'erase'>('land')
 const terrainBrush = computed(() => brush.value === 'land' || brush.value === 'water')
 const buildingBrush = computed(() => isBuildingKind(brush.value))
 const hoverCell = ref<number | null>(null)
-const selection = ref<{ pointer: number; first: number; last: number } | null>(null)
+type Drawing = {
+  pointer: number
+  mode: 'stroke' | 'fill' | 'tap'
+  first: number
+  last: number | null
+}
+
+const drawing = ref<Drawing | null>(null)
 const area = computed(() => {
-  if (!selection.value || !draft.value) {
-    return null
-  }
-  const { first, last } = selection.value
+  if (drawing.value?.mode !== 'fill' || drawing.value.last === null || !draft.value) return null
+  const {first, last} = drawing.value
   const n = draft.value.size
   const x1 = first % n, x2 = last % n
   const y1 = Math.floor(first / n), y2 = Math.floor(last / n)
-  return { x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.abs(x1 - x2) + 1, height: Math.abs(y1 - y2) + 1 }
+  return {x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.abs(x1 - x2) + 1, height: Math.abs(y1 - y2) + 1}
 })
 
-const startFill = (event: PointerEvent) => {
-  if (!terrainBrush.value || !event.isPrimary || event.button !== 0 || !(event.target instanceof HTMLButtonElement)) {
-    return
-  }
-  const cell = Number(event.target.dataset.cell)
-  event.target.setPointerCapture(event.pointerId)
-  selection.value = { pointer: event.pointerId, first: cell, last: cell }
+const addNation = () => {
+  draft.value?.sides.push({stock: startingStock(), aggressive: true})
 }
 
-const moveFill = (event: PointerEvent) => {
-  if (!selection.value || event.pointerId !== selection.value.pointer || !draft.value) {
+const previewCell = (cell: number) => {
+  if (buildingBrush.value) hoverCell.value = cell
+}
+
+const drawingMode = (event: PointerEvent): Drawing['mode'] | null => {
+  if (event.button === RIGHT_BUTTON && terrainBrush.value) return 'fill'
+  if (event.button !== LEFT_BUTTON) return null
+  if (event.pointerType === 'touch') return terrainBrush.value ? 'fill' : 'tap'
+  return 'stroke'
+}
+
+const startDrawing = (event: PointerEvent) => {
+  if (drawing.value || !event.isPrimary || !(event.target instanceof HTMLButtonElement)) return
+  const mode = drawingMode(event)
+  if (!mode) return
+  const cell = Number(event.target.dataset.cell)
+  if (event.button === RIGHT_BUTTON) event.target.focus({preventScroll: true})
+  event.target.setPointerCapture(event.pointerId)
+  drawing.value = {pointer: event.pointerId, mode, first: cell, last: cell}
+  if (mode === 'stroke') paint(cell)
+}
+
+const moveDrawing = (event: PointerEvent) => {
+  const stroke = drawing.value
+  if (!stroke || stroke.pointer !== event.pointerId || stroke.mode === 'tap' || !draft.value) return
+  const grid = event.currentTarget as HTMLElement
+  const n = draft.value.size
+
+  if (stroke.mode === 'stroke') {
+    // После захвата указателя event.target остаётся первой кнопкой.
+    const target = document.elementFromPoint(event.clientX, event.clientY)
+    if (!(target instanceof HTMLButtonElement) || !grid.contains(target)) {
+      stroke.last = null
+      hoverCell.value = null
+      return
+    }
+    const cell = Number(target.dataset.cell)
+    if (cell === stroke.last) return
+    previewCell(cell)
+    const cells = stroke.last === null ? [cell] : strokeCells(n, stroke.last, cell)
+    cells.forEach(index => paint(index, true))
+    stroke.last = cell
     return
   }
-  const grid = event.currentTarget as HTMLElement
+
   const bounds = grid.getBoundingClientRect()
   const viewport = grid.parentElement!.getBoundingClientRect()
-  const n = draft.value.size
   const tile = (pos: number, start: number, length: number) =>
-    Math.max(0, Math.min(n - 1, Math.floor((pos - start) * n / length)))
+      Math.max(0, Math.min(n - 1, Math.floor((pos - start) * n / length)))
   const x = Math.max(viewport.left, Math.min(viewport.left + grid.parentElement!.clientWidth - 1, event.clientX))
   const y = Math.max(viewport.top, Math.min(viewport.top + grid.parentElement!.clientHeight - 1, event.clientY))
-  selection.value.last = tile(y, bounds.top, bounds.height) * n + tile(x, bounds.left, bounds.width)
+  stroke.last = tile(y, bounds.top, bounds.height) * n + tile(x, bounds.left, bounds.width)
 }
 
-const cancelFill = (event: PointerEvent) => {
-  if (selection.value?.pointer === event.pointerId) {
-    selection.value = null
-  }
+const cancelDrawing = (event: PointerEvent) => {
+  if (drawing.value?.pointer === event.pointerId) drawing.value = null
 }
 
-const finishFill = (event: PointerEvent) => {
-  if (selection.value?.pointer !== event.pointerId || !draft.value) {
-    return
-  }
-  moveFill(event)
-  const rect = area.value!
-  selection.value = null
-  if (!terrainBrush.value) {
-    return
-  }
+const finishDrawing = (event: PointerEvent) => {
+  const map = draft.value
+  const stroke = drawing.value
+  if (!stroke || stroke.pointer !== event.pointerId || !map) return
+  moveDrawing(event)
+  const rect = area.value
+  drawing.value = null
+  if (stroke.mode === 'tap') paint(stroke.first)
+  if (!rect) return
   const water = brush.value === 'water'
+  const first = rect.y * map.size + rect.x
   let skipped = 0
-  for (let y = rect.y; y < rect.y + rect.height; y++) {
-    for (let x = rect.x; x < rect.x + rect.width; x++) {
-      const cell = y * draft.value.size + x
-      if (allowsTerrain(cell, water)) draft.value.water[cell] = water
-      else skipped++
-    }
-  }
+  rectangleCells(map.size, first, rect.width, rect.height).forEach(cell => {
+    if (allowsTerrain(cell, water)) map.water[cell] = water
+    else skipped++
+  })
   message.value = skipped ? 'Пропущено занятых клеток: ' + skipped : ''
 }
 
@@ -228,11 +293,10 @@ const signs: Record<Piece, string> = {
   fighter: 'Мч', archer: 'Лч', worker: 'Рб', boat: 'Лд', building: 'Зд',
   warehouse: 'Ск', market: 'Рн', forest: 'Др', stone: 'Км', ore: 'Рд', gold: 'Зл'
 }
-
 const snapshot = ref('')
 const dirty = () => draft.value && JSON.stringify(draft.value) !== snapshot.value
 const canLeave = () => !dirty() || window.confirm('Выйти без сохранения изменений карты?')
-onBeforeRouteLeave(canLeave)
+onBeforeRouteLeave(() => canLeave())
 
 const openDraft = (item: Draft) => {
   hoverCell.value = null
@@ -244,25 +308,28 @@ const openDraft = (item: Draft) => {
 }
 
 const create = () => {
-  if (Number.isInteger(size.value) && size.value >= 1 && size.value <= 80) {
-    openDraft(newDraft(size.value))
-  }
+  if (Number.isInteger(size.value) && size.value >= 1 && size.value <= MAX_MAP_SIZE) openDraft(newDraft(size.value))
 }
 
 const close = () => {
-  if (canLeave()) { draft.value = null; message.value = '' }
+  if (canLeave()) {
+    draft.value = null
+    message.value = ''
+  }
 }
 
 const occupants = computed(() => {
   const result: Record<number, Placement> = {}
-  const current = draft.value
-  if (current) {
-    current.placements.forEach(placement => {
-      footprint(current.size, placement).forEach(cell => { result[cell] = placement })
+  const map = draft.value
+  if (!map) return result
+  map.placements.forEach(placement => {
+    footprint(map.size, placement).forEach(cell => {
+      result[cell] = placement
     })
-  }
+  })
   return result
 })
+
 const occupantColor = (cell: number) => {
   const p = occupants.value[cell]
   return p && !(p.kind in resourceNames) ? groupColor(p.group) : '#fff'
@@ -280,28 +347,25 @@ const placementAt = (cell: number, kind: Piece) => {
   const size = isBuildingKind(kind) ? span.value : 1
   const origin = (coordinate: number) => Math.max(0, Math.min(d.size - size, coordinate - Math.floor(size / 2)))
   const x = origin(cell % d.size), y = origin(Math.floor(cell / d.size))
-  const p = { cell: y * d.size + x, kind, group: owner.value, size, amount: amount.value }
+  const p = {cell: y * d.size + x, kind, group: owner.value, size, amount: amount.value}
   const cells = footprint(d.size, p)
   const valid = cells.length > 0 && cells.every(i => !occupants.value[i] && d.water[i] === (kind === 'boat'))
-  return { p, x, y, valid, visibleSize: Math.min(size, d.size) }
+  return {p, x, y, valid, visibleSize: Math.min(size, d.size)}
 }
 
 const buildingPreview = computed(() => {
   const kind = brush.value
-  if (!draft.value || hoverCell.value === null || !isBuildingKind(kind)) {
-    return null
-  }
+  if (!draft.value || hoverCell.value === null || !isBuildingKind(kind)) return null
   return placementAt(hoverCell.value, kind)
 })
-const paint = (cell: number) => {
+
+const paint = (cell: number, dragging = false) => {
   const d = draft.value!
   const kind = brush.value
   const existing = occupants.value[cell]
   message.value = ''
   if (kind === 'erase') {
-    if (existing) {
-      d.placements = d.placements.filter(p => p !== existing)
-    }
+    if (existing) d.placements = d.placements.filter(p => p !== existing)
     return
   }
   if (kind === 'land' || kind === 'water') {
@@ -316,82 +380,79 @@ const paint = (cell: number) => {
     message.value = 'Укажите положительное целое количество ресурса.'
     return
   }
-  const { p, valid } = placementAt(cell, kind)
+  const {p, valid} = placementAt(cell, kind)
   if (!valid) {
+    if (dragging) return
     message.value = kind === 'boat' ? 'Для лодки нужна свободная клетка воды.' : 'Нужны свободные клетки суши в пределах карты.'
     return
   }
   d.placements.push(p)
 }
 
+const onCellClick = (event: MouseEvent, cell: number) => {
+  if (event.detail === 0) paint(cell)
+}
+
 const save = (play: boolean) => {
   const d = draft.value!
   if (!d.name || d.sides.some(side => !stockValid(side.stock))) {
     message.value = 'Укажите название и целые неотрицательные запасы для каждой группы.'
-    return Promise.resolve()
+    return
   }
-  return Promise.resolve()
-    .then(() => store.dispatch('writeDraft', d))
-    .then((drafts: Draft[]) => {
-      library.value = drafts
-      snapshot.value = JSON.stringify(d)
-      message.value = 'Карта сохранена в этом браузере.'
-      if (play) {
-        return launch(d)
-      }
-    })
-    .catch(() => {
-      message.value = 'Не удалось сохранить карту в хранилище браузера.'
-    })
+  try {
+    library.value = writeDraft(d)
+    refreshScenarios(library.value)
+    snapshot.value = JSON.stringify(d)
+    message.value = 'Карта сохранена в этом браузере.'
+    if (play) launch(d)
+  } catch {
+    message.value = 'Не удалось сохранить карту в хранилище браузера.'
+  }
 }
 
 const remove = (item: Draft) => {
-  if (!window.confirm('Удалить сохранённую карту «' + item.name + '»?')) {
-    return Promise.resolve()
+  if (!window.confirm('Удалить сохранённую карту «' + item.name + '»?')) return
+  try {
+    library.value = deleteDraft(item.id)
+    refreshScenarios(library.value)
+    message.value = 'Карта «' + item.name + '» удалена.'
+  } catch {
+    message.value = 'Не удалось удалить карту из хранилища браузера.'
   }
-  return Promise.resolve()
-    .then(() => store.dispatch('deleteDraft', item.id))
-    .then((drafts: Draft[]) => {
-      library.value = drafts
-      message.value = 'Карта «' + item.name + '» удалена.'
-    })
-    .catch(() => {
-      message.value = 'Не удалось удалить карту из хранилища браузера.'
-    })
 }
 
-const launch = (item: Draft) => Promise.resolve()
-  .then(() => store.dispatch('launchDraft', { id: item.id, drafts: library.value, rule: launchRule.value }))
-  .then((launched: boolean) => {
-    if (launched) {
-      return router.push('/').then(() => {})
-    }
-  })
+const launch = (item: Draft) => {
+  refreshScenarios(library.value)
+  const index = scenarios.length - library.value.length + library.value.findIndex(d => d.id === item.id)
+  store.commit('commandQueue/reset')
+  store.commit('game/loadScenario', {index, rule: launchRule.value})
+  router.push('/')
+}
 </script>
 
 <style scoped lang="scss">
-@use '@/assets/styles/variables' as ui;
+.map-editor {
+  $highlight: #ffe08a;
 
-$cell-size: 2.4rem;
-
-.editor {
   color: #eef4ea;
   background: #243421;
   padding: 1.2rem;
 
-  header,
+  &__header,
   &__bar {
-    @include ui.row(1rem);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
     flex-wrap: wrap;
     margin-bottom: 1rem;
   }
 
-  header {
+  &__header {
     justify-content: space-between;
+  }
 
-    a {
-      color: #cde7bc;
-    }
+  &__link {
+    color: #cde7bc;
   }
 
   &__layout {
@@ -404,48 +465,49 @@ $cell-size: 2.4rem;
     }
   }
 
-  aside,
-  fieldset,
+  &__sidebar,
+  &__group,
   &__scroll {
     min-width: 0;
   }
 
-  fieldset {
+  &__group {
     border: 1px solid #72896c;
     margin: 0 0 1rem;
-    padding: 0.8rem;
+    padding: .8rem;
   }
 
-  aside {
-    label {
-      @include ui.row(0.5rem);
-      justify-content: space-between;
-      margin: 0.4rem 0;
+  &__field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    margin: .4rem 0;
 
-      &:has(select) {
-        flex-direction: column;
-        align-items: stretch;
-      }
-    }
-
-    select {
-      width: 100%;
-      min-width: 0;
+    &--stacked {
+      flex-direction: column;
+      align-items: stretch;
     }
   }
 
-  input[type="number"] {
+  &__select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  &__number {
     width: 5rem;
   }
 
-  button,
-  select,
-  summary {
+  &__button,
+  &__select,
+  &__summary,
+  &__cell {
     cursor: pointer;
   }
 
-  details {
-    margin: 0.6rem 0;
+  &__nation {
+    margin: .6rem 0;
   }
 
   &__scroll {
@@ -455,48 +517,24 @@ $cell-size: 2.4rem;
   }
 
   &__grid {
-    --cell-share: calc(100% / var(--columns));
     position: relative;
     display: grid;
-    grid-template-columns: repeat(var(--columns), $cell-size);
     width: max-content;
     user-select: none;
 
-    &--drawing .editor__cell {
+    &--drawing .map-editor__cell {
       cursor: crosshair;
       touch-action: pinch-zoom;
     }
   }
 
-  &__cell {
-    height: $cell-size;
-    border: 1px solid #78916c;
-    background: #395633;
-    font-weight: bold;
-
-    &--water {
-      background: #325f79;
-      border-color: #709bad;
-    }
-
-    &:hover,
-    &:focus-visible {
-      outline: 2px solid ui.$color-selection;
-      outline-offset: -2px;
-    }
-  }
-
   &__preview {
     position: absolute;
-    left: calc(var(--x) * var(--cell-share));
-    top: calc(var(--y) * var(--cell-share));
-    width: calc(var(--width) * var(--cell-share));
-    height: calc(var(--height) * var(--cell-share));
     pointer-events: none;
     background: #98ce654d;
-    border: 2px solid ui.$color-selection;
+    border: 2px solid $highlight;
 
-    &--wet {
+    &--water {
       background: #48abf773;
     }
 
@@ -509,14 +547,32 @@ $cell-size: 2.4rem;
       border-color: #ff998f;
       background: #d7443659;
     }
+  }
 
-    span {
-      display: inline-block;
-      vertical-align: top;
-      background: #203326;
-      color: white;
-      padding: 0 0.2rem;
-      font-size: 0.75rem;
+  &__caption {
+    display: inline-block;
+    vertical-align: top;
+    background: #203326;
+    color: white;
+    padding: 0 .2rem;
+    font-size: .75rem;
+  }
+
+  &__cell {
+    height: 2.4rem;
+    border: 1px solid #78916c;
+    background: #395633;
+    font-weight: bold;
+
+    &--water {
+      background: #325f79;
+      border-color: #709bad;
+    }
+
+    &:hover,
+    &:focus-visible {
+      outline: 2px solid $highlight;
+      outline-offset: -2px;
     }
   }
 }

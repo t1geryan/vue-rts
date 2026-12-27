@@ -1,93 +1,97 @@
 <template>
   <section class="session-slots" aria-label="Сохранения партии">
-    <label class="session-slots__label">Сохранения партии
-      <select class="session-slots__select" v-model.number="slot">
+    <label class="session-slots__field">Сохранения партии
+      <select v-model.number="slot" class="session-slots__select hud-field">
         <option v-for="(label, index) in labels" :key="index" :value="index + 1">
           Слот {{ index + 1 }} · {{ label ?? 'Пусто' }}
         </option>
       </select>
     </label>
-    <button type="button" @click="() => save()">Сохранить партию</button>
-    <button type="button" :disabled="!labels[slot - 1]" @click="() => load()">Загрузить партию</button>
+    <button type="button" class="hud-control" @click="() => save()">Сохранить партию</button>
+    <button type="button" class="hud-control" :disabled="!labels[slot - 1]" @click="() => load()">
+      Загрузить партию
+    </button>
     <span role="status">{{ message }}</span>
   </section>
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
-import { useStore } from 'vuex'
-import type { Camera } from '@/game/session'
+import {onMounted, onUnmounted, ref} from 'vue'
+import {useStore} from 'vuex'
+import {type Camera, readSession, restoreSession, saveSession} from '@/game/session'
 
 const props = defineProps<{ camera: () => Camera }>()
 const emit = defineEmits<{ loaded: [camera: Camera] }>()
 const store = useStore()
-const slot = ref(1)
+const slotIds = [1, 2, 3]
+const slot = ref(slotIds[0])
 const labels = ref<(string | null)[]>([])
 const message = ref('')
 
-const refresh = () => Promise.resolve()
-  .then(() => store.dispatch('sessionLabels'))
-  .then((sessionLabels: (string | null)[]) => {
-    labels.value = sessionLabels
+const refresh = () => {
+  labels.value = slotIds.map(id => {
+    try {
+      const save = readSession(id)
+      return save ? save.game.scenario.name + ' · ' + new Date(save.savedAt).toLocaleString('ru-RU') : null
+    } catch {
+      return 'Недоступно'
+    }
   })
+}
 
 const save = () => {
-  const id = slot.value
-  return refresh()
-    .then(() => {
-      if (labels.value[id - 1] && !window.confirm('Перезаписать слот ' + id + '?')) {
-        return
-      }
-      return Promise.resolve()
-        .then(() => store.dispatch('saveSession', { slot: id, camera: props.camera() }))
-        .then(() => refresh())
-        .then(() => {
-          message.value = 'Партия сохранена в слот ' + id + '.'
-        })
-    })
-    .catch(() => {
-      message.value = 'Не удалось сохранить партию. Проверьте доступ и свободное место в хранилище браузера.'
-    })
+  refresh()
+  if (labels.value[slot.value - 1] && !window.confirm('Перезаписать слот ' + slot.value + '?')) return
+  try {
+    saveSession(slot.value, store.state.game, store.state.commandQueue, props.camera())
+    refresh()
+    message.value = 'Партия сохранена в слот ' + slot.value + '.'
+  } catch {
+    message.value = 'Не удалось сохранить партию. Проверьте доступ и свободное место в хранилище браузера.'
+  }
 }
 
 const load = () => {
-  const id = slot.value
-  return Promise.resolve()
-    .then(() => store.dispatch('readSession', id))
-    .then(saved => {
-      if (!saved) {
-        return refresh().then(() => {
-          message.value = 'Слот пуст.'
-        })
-      }
-      const { camera, game, queue } = saved
-      // The parent receives the restored camera before its queued vision watcher runs.
-      const restored = store.dispatch('restoreSession', { game, queue })
-      emit('loaded', camera)
-      return restored.then(() => {
-        message.value = 'Загружен слот ' + id + '.'
-      })
-    })
-    .catch(() => {
-      message.value = 'Не удалось загрузить сохранение.'
-    })
+  try {
+    const saved = readSession(slot.value)
+    if (!saved) {
+      refresh()
+      message.value = 'Слот пуст.'
+      return
+    }
+    const session = restoreSession(saved)
+    store.commit('restoreSession', session)
+    emit('loaded', saved.camera)
+    message.value = 'Загружен слот ' + slot.value + '.'
+  } catch {
+    message.value = 'Не удалось загрузить сохранение.'
+  }
 }
+
 refresh()
-onMounted(() => window.addEventListener('storage', refresh))
-onUnmounted(() => window.removeEventListener('storage', refresh))
+
+onMounted(() => {
+  window.addEventListener('storage', refresh)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('storage', refresh)
+})
 </script>
 
 <style scoped lang="scss">
-@use '@/assets/styles/variables' as ui;
-
 .session-slots {
-  @include ui.row(0.6rem);
+  display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem;
   margin: 1rem 0;
 
-  &__label {
-    @include ui.row(0.5rem);
+  &__field {
+    display: flex;
     flex-wrap: wrap;
+    gap: .5rem;
+    align-items: center;
   }
 
   &__select {

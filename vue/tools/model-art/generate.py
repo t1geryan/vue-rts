@@ -3,7 +3,6 @@ from argparse import ArgumentParser
 from json import dumps
 from math import hypot
 from pathlib import Path
-from subprocess import check_output
 
 SOURCE = Path(__file__).resolve().parent
 ASSETS = SOURCE.parents[1] / "src" / "assets" / "models"
@@ -312,13 +311,14 @@ def mineral(kind):
     return mesh
 
 
-def register(key, name, note, category, mesh, mobile=False, colored=False):
+def register(key, name, note, category, mesh, mobile=False, colored=False, sprite=None):
     MODELS[key] = {'name': name, 'note': note, 'category': category, 'mesh': mesh,
-                   'mobile': mobile, 'colored': colored}
+                   'mobile': mobile, 'colored': colored, 'sprite': sprite}
 
 
 register('worker', 'Рабочий', 'Широкая шляпа и кирка', 'units', worker('worker'), True, True)
-register('worker-loaded', 'Рабочий с грузом', 'Тот же рабочий с ящиком за спиной', 'units', worker('worker', True), True, True)
+register('worker-loaded', 'Рабочий с грузом', 'Тот же рабочий с ящиком за спиной', 'units',
+         worker('worker', True), True, True, sprite='worker')
 register('builder', 'Строитель', 'Цветная кепка, фартук и молоток', 'units', worker('builder'), True, True)
 register('guard', 'Мечник', 'Широкие плечи и большой щит', 'units', guard(), True, True)
 register('archer', 'Лучник', 'Капюшон, высокий лук и колчан', 'units', archer(), True, True)
@@ -421,22 +421,21 @@ def symbol(key, view_box, content):
     return f'<symbol id="rts-{key}" viewBox="{bounds}">{content}</symbol>'
 
 
-def save_asset(catalog, key, category, name, description, bounds, views):
-    directory = ASSETS / category
-    directory.mkdir(parents=True, exist_ok=True)
-    rendered = [symbol(key if view == 'default' else f'{key}-{view}', bounds, art)
-                for view, art in views.items()]
-    (directory / f'{key}.svg').write_text(
-        '<svg xmlns="http://www.w3.org/2000/svg">\n<defs>\n'
-        + '\n'.join(rendered) + '\n</defs>\n</svg>\n', encoding='utf8')
-    catalog[key] = {'category': category, 'name': name, 'description': description,
-                    'bounds': bounds, 'views': list(views)}
-    return rendered
-
-
 def generate():
     catalog = {}
-    symbols = []
+    sprites = {}
+
+    def add_asset(key, category, name, description, bounds, views, sprite=None):
+        catalog[key] = {'category': category, 'name': name, 'description': description,
+                        'bounds': bounds, 'views': list(views)}
+        if sprite:
+            catalog[key]['sprite'] = sprite
+        path = ASSETS / category / f'{sprite or key}.svg'
+        symbols = sprites.setdefault(path, [])
+        for view, art in views.items():
+            identifier = key if view == 'default' else f'{key}-{view}'
+            symbols.append(symbol(identifier, bounds, art))
+
     for key, model in MODELS.items():
         mesh, category = model['mesh'], model['category']
         if model['mobile']:
@@ -448,17 +447,22 @@ def generate():
         else:
             bounds = [-24, -36, 48, 52]
             views = {'default': render(mesh, (0, 1))}
-        symbols.extend(save_asset(catalog, key, category, model['name'], model['note'], bounds, views))
+        add_asset(key, category, model['name'], model['note'], bounds, views, model['sprite'])
 
     for key, (name, description, art) in TILES.items():
-        symbols.extend(save_asset(catalog, f'tile-{key}', 'terrain', name, description,
-                                  [-32, -16, 64, 32], {'default': art}))
+        add_asset(f'tile-{key}', 'terrain', name, description, [-32, -16, 64, 32], {'default': art})
 
     for key, (name, description, path) in ICONS.items():
         art = (f'<g fill="none" stroke="currentColor" stroke-width="1.8" '
                f'stroke-linejoin="round" stroke-linecap="round">{path}</g>')
-        symbols.extend(save_asset(catalog, f'icon-{key}', 'icons', name, description,
-                                  [0, 0, 34, 32], {'default': art}))
+        add_asset(f'icon-{key}', 'icons', name, description, [0, 0, 34, 32], {'default': art})
+
+    symbols = []
+    for path, group in sprites.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('<svg xmlns="http://www.w3.org/2000/svg">\n<defs>\n'
+                        + '\n'.join(group) + '\n</defs>\n</svg>\n', encoding='utf8')
+        symbols.extend(group)
     (ASSETS / 'catalog.json').write_text(dumps(catalog, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
     return catalog, symbols
 
@@ -493,12 +497,7 @@ def preview(path, catalog, symbols):
     def button(name, value, label, active):
         return f'<button type="button" data-{name}="{value}" aria-pressed="{str(active).lower()}">{label}</button>'
 
-    styles = check_output(
-        ['node', '-p', "require('sass-embedded').compile('preview.scss').css"],
-        cwd=SOURCE, encoding='utf8',
-    )
     page = (SOURCE / 'preview.template.html').read_text(encoding='utf8')
-    page = page.replace('@@STYLES@@', styles)
     page = page.replace('@@ATLAS@@', '<defs>\n' + '\n'.join(symbols) + '\n</defs>')
     page = page.replace('@@TEAM_BUTTONS@@', ''.join(
         button('color', color, f'<i style="background:{color}"></i>{index+1}', index == 0)
