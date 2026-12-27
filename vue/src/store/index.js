@@ -1,46 +1,50 @@
-import { createStore } from 'vuex'
+import {activeMap} from '@/game/map'
+import {createStore} from 'vuex'
 import list from './list'
 import game from './game'
 import commandQueue from './commandQueue'
 
 const MUTATIONS = {
-  INCREMENT: 'INCREMENT',
-  SET_COUNT: 'SET_COUNT',
+    INCREMENT: 'INCREMENT',
+    SET_COUNT: 'SET_COUNT',
 }
 
 export default createStore({
-  state () {
-    return {
-      count: 0
+    state: () => ({
+        count: 0
+    }),
+    getters: {
+        getCount: (state) => state.count,
+        getCount2: (state) => state.count * 2,
+        // getList: (state) => [4, 3]
+    },
+    mutations: {
+        restoreSession: (state, {game, queue}) => {
+            activeMap.value = game.scenario.map
+            state.game = game
+            state.commandQueue = queue
+        },
+        [MUTATIONS.INCREMENT]: (state, value) => {
+            state.count += value
+        },
+        [MUTATIONS.SET_COUNT]: (state, value) => {
+            state.count = value
+        },
+    },
+    actions: {
+        runIncrement: (store, value) => {
+            store.commit(MUTATIONS.INCREMENT, value)
+        },
+        setCount: (store, payload) => {
+            const {value, timeout = 0} = payload
+            setTimeout(() => {
+                store.commit(MUTATIONS.SET_COUNT, value)
+            }, timeout)
+        },
+    },
+    modules: {
+        list,
+        game,
+        commandQueue,
     }
-  },
-  getters: {
-    getCount: (state) => state.count,
-    getCount2: (state) => state.count * 2,
-    // getList: (state) => [4, 3]
-  },
-  mutations: {
-    [MUTATIONS.INCREMENT]: (state, value) => {
-      state.count += value
-    },
-    [MUTATIONS.SET_COUNT]: (state, value) => {
-      state.count = value
-    },
-  },
-  actions: {
-    runIncrement: (store, value) => {
-      store.commit(MUTATIONS.INCREMENT, value)
-    },
-    setCount: (store, payload) => {
-      const { value, timeout = 0 } = payload
-      setTimeout(() => {
-        store.commit(MUTATIONS.SET_COUNT, value)
-      }, timeout)
-    },
-  },
-  modules: {
-    list,
-    game,
-    commandQueue,
-  }
 })
